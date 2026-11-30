@@ -24,9 +24,12 @@ return [
             'hosts' => array_filter(explode(',', (string) env('LDAP_HOST', ''))),
             'username' => env('LDAP_BIND_USERNAME'),
             'password' => env('LDAP_BIND_PASSWORD'),
-            'port' => (int) env('LDAP_PORT', 389),
+            // Sin LDAP_PORT: 636 con LDAPS, 389 en los demás casos.
+            'port' => (int) (env('LDAP_PORT') ?: (env('LDAP_TLS') ? 636 : 389)),
             'base_dn' => env('LDAP_BASE_DN', ''),
             'timeout' => (int) env('LDAP_TIMEOUT', 5),
+            // LDAP_TLS es LDAPS (ldaps://, normalmente puerto 636); LDAP_STARTTLS cifra
+            // una conexión normal (puerto 389). Se usa uno de los dos.
             'use_tls' => (bool) env('LDAP_TLS', false),
             'use_starttls' => (bool) env('LDAP_STARTTLS', false),
             'use_sasl' => (bool) env('LDAP_SASL', false),
@@ -34,9 +37,11 @@ return [
         ],
     ],
 
+    // Con `?:` una variable definida pero vacía (como la deja Docker Compose) también
+    // cae a 'mail'. LdapDirectorio los pasa a minúscula.
     'attributes' => [
-        'user' => env('LDAP_USER_ATTRIBUTE', 'mail'),
-        'email' => env('LDAP_EMAIL_ATTRIBUTE', 'mail'),
+        'user' => env('LDAP_USER_ATTRIBUTE') ?: 'mail',
+        'email' => env('LDAP_EMAIL_ATTRIBUTE') ?: 'mail',
     ],
 
     'logging' => [

@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use LdapRecord\Ldap;
+use LdapRecord\LdapInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // El driver del directorio institucional (ver LdapDirectorio); las pruebas lo
+        // cambian por LdapRecord\Testing\LdapFake.
+        $this->app->bind(LdapInterface::class, Ldap::class);
+
         // Los comandos de demostración no forman parte de la consola de producción.
         if ($this->app->runningInConsole() && $this->app->environment(['local', 'testing'])) {
             $this->commands([SeedMockupData::class]);

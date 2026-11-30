@@ -3,81 +3,80 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\LdapDirectorio;
 use App\Services\LoginUnificadoService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use LdapRecord\Auth\BindException;
-use LdapRecord\Connection;
 use LdapRecord\LdapRecordException;
 
 /**
- * Login LDAP institucional, en el login único (LoginView.vue). Patrón "search + bind": conecta
- * con la cuenta de servicio (LDAP_BIND_USERNAME/PASSWORD), busca al usuario por
- * LDAP_USER_ATTRIBUTE, y recién ahí intenta el bind con la contraseña que
- * ingresó — no asume un formato de DN fijo para el usuario final, porque no se
- * conoce todavía el esquema real del directorio de la UMAG. Sin LDAP_HOST
- * configurado (ver .env.example), responde 503 antes de intentar conectar.
+ * Login LDAP institucional, en el login único (LoginView.vue). El directorio se consulta
+ * con LdapDirectorio («search + bind»). Sin LDAP_HOST configurado responde 503 antes de
+ * intentar conectar.
+ *
+ * Solo la clave rechazada de la persona (código LDAP 49) o un usuario que no existe se
+ * contestan como «credenciales no coinciden» (422). Un servidor caído, la cuenta de
+ * servicio mal configurada o un problema de cifrado son 503 y quedan en el log con el
+ * detalle del servidor, para no confundirlos con una clave mal escrita.
  */
 class LdapAuthController extends Controller
 {
-    public function __construct(private LoginUnificadoService $loginUnificado)
+    private const NO_COINCIDEN = 'Las credenciales no coinciden con ningún registro.';
+
+    private const SIN_SERVIDOR = 'No se pudo conectar con el servidor LDAP institucional. Intenta más tarde o entra con tu correo y contraseña.';
+
+    public function __construct(private LoginUnificadoService $loginUnificado, private LdapDirectorio $directorio)
     {
     }
 
     public function login(Request $request)
     {
         $data = $request->validate([
-            'usuario' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'usuario' => ['required', 'string', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
             // Con cuenta del personal y de usuario, la que eligió (ver LoginUnificadoService).
             'como' => ['nullable', Rule::in(['staff', 'usuario'])],
         ]);
 
-        $config = config('ldap.connections.'.config('ldap.default'));
-
-        if (empty($config['hosts'])) {
+        if (! $this->directorio->configurado()) {
             return response()->json(['message' => 'El login institucional (LDAP) todavía no está configurado.'], 503);
         }
 
-        $connection = new Connection([
-            'hosts' => $config['hosts'],
-            'port' => $config['port'],
-            'base_dn' => $config['base_dn'],
-            'timeout' => $config['timeout'],
-            'use_tls' => $config['use_tls'],
-            'use_starttls' => $config['use_starttls'],
-            'use_sasl' => $config['use_sasl'],
-            'sasl_options' => $config['sasl_options'],
-        ]);
+        $conexion = $this->directorio->conexion();
+        $usuario = trim($data['usuario']);
 
         try {
-            $connection->connect($config['username'], $config['password']);
-
-            $entrada = $connection->query()
-                ->where(config('ldap.attributes.user'), '=', $data['usuario'])
-                ->first();
-
-            if (! $entrada) {
-                throw ValidationException::withMessages([
-                    'usuario' => ['Las credenciales no coinciden con ningún registro.'],
-                ]);
-            }
-
-            // El bind exitoso ES la verificación de la contraseña — LDAP no expone
-            // contraseñas para comparar a mano, hay que reconectar como el usuario.
-            $connection->connect($entrada['dn'], $data['password']);
-        } catch (BindException $e) {
-            throw ValidationException::withMessages([
-                'usuario' => ['Las credenciales no coinciden con ningún registro.'],
-            ]);
+            $this->directorio->entrarComoServicio($conexion);
+            $entrada = $this->directorio->buscar($conexion, $usuario);
         } catch (LdapRecordException $e) {
-            return response()->json(['message' => 'No se pudo conectar con el servidor LDAP institucional.'], 503);
+            Log::error('LDAP: falló la conexión con la cuenta de servicio o la búsqueda. '.LdapDirectorio::detalle($e));
+
+            return response()->json(['message' => self::SIN_SERVIDOR], 503);
         }
 
-        $email = $entrada[config('ldap.attributes.email')][0] ?? null;
+        if (! $entrada) {
+            throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+        }
+
+        try {
+            $this->directorio->verificarClave($conexion, $entrada, $data['password']);
+        } catch (LdapRecordException $e) {
+            if (LdapDirectorio::esClaveInvalida($e)) {
+                throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+            }
+
+            Log::error('LDAP: falló la verificación de la clave por un error del servidor. '.LdapDirectorio::detalle($e));
+
+            return response()->json(['message' => self::SIN_SERVIDOR], 503);
+        }
+
+        $email = $this->directorio->correo($entrada);
 
         if (! $email) {
+            Log::warning("LDAP: la entrada {$this->directorio->dn($entrada)} no tiene el atributo «{$this->directorio->atributoCorreo()}».");
+
             throw ValidationException::withMessages([
                 'usuario' => ['Tu cuenta LDAP no tiene un correo asociado — contacta a un administrador.'],
             ]);

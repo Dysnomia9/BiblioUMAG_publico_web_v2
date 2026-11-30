@@ -385,7 +385,8 @@ Bibliomag_publico_web_v2/
   cuenta del personal y de usuario con esos datos (una bibliotecaria que también
   estudia), elige con cuál entra. Google y LDAP institucional están en el mismo
   login, inactivos hasta configurar `GOOGLE_CLIENT_ID` o `LDAP_HOST` (ver
-  `docs/login-externo-pendientes.md`). Las direcciones de antes (`/login/v2`,
+  `docs/login-externo-pendientes.md`; el LDAP se comprueba con
+  `php artisan ldap:probar`). Las direcciones de antes (`/login/v2`,
   `/portal/login`) llevan a este.
 - **Código propio de cada sala** (`salas.codigo`: L01 a L13 y L22 a L30 para las
   logias; SM1, SM2, POS, AGA, MOR y COO para las salas con nombre propio; las

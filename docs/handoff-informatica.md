@@ -88,7 +88,9 @@ en la universidad y la forma de publicar la aplicación en su infraestructura
    usuario y contraseña propios del sistema, necesitamos: host y puerto del
    servidor LDAP, base DN, una cuenta de servicio de solo lectura, y qué
    atributo identifica a cada persona (`sAMAccountName`, `uid`, u otro
-   según cómo esté armado su directorio). Detalle exacto en
+   según cómo esté armado su directorio), cuál tiene su correo y si usan
+   LDAPS o STARTTLS. Con eso, `php artisan ldap:probar <usuario>` comprueba
+   la configuración paso a paso. Detalle exacto en
    `docs/login-externo-pendientes.md`.
 8. **Login con Google**: si quieren habilitar "Continuar con Google" con
    cuentas `@umag.cl`, necesitamos un Client ID/Secret de un proyecto en

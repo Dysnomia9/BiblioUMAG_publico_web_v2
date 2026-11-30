@@ -80,14 +80,22 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       GOOGLE_DOMINIOS: ${GOOGLE_DOMINIOS:-}
+      # LDAP: LDAP_TLS=true es LDAPS (puerto 636 si no se indica otro) y
+      # LDAP_STARTTLS=true cifra en el 389. LDAPTLS_REQCERT lo lee la librería
+      # LDAP: «demand» exige un certificado válido; «never» solo como último recurso
+      # con un certificado interno que no se pueda instalar. Detalle y prueba con
+      # `php artisan ldap:probar` en docs/login-externo-pendientes.md.
       LDAP_HOST: ${LDAP_HOST:-}
-      LDAP_PORT: ${LDAP_PORT:-389}
+      LDAP_PORT: ${LDAP_PORT:-}
       LDAP_BASE_DN: ${LDAP_BASE_DN:-}
       LDAP_BIND_USERNAME: ${LDAP_BIND_USERNAME:-}
       LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
-      LDAP_USER_ATTRIBUTE: ${LDAP_USER_ATTRIBUTE:-}
-      LDAP_EMAIL_ATTRIBUTE: ${LDAP_EMAIL_ATTRIBUTE:-}
+      LDAP_USER_ATTRIBUTE: ${LDAP_USER_ATTRIBUTE:-mail}
+      LDAP_EMAIL_ATTRIBUTE: ${LDAP_EMAIL_ATTRIBUTE:-mail}
       LDAP_TLS: ${LDAP_TLS:-false}
+      LDAP_STARTTLS: ${LDAP_STARTTLS:-false}
+      LDAP_TIMEOUT: ${LDAP_TIMEOUT:-5}
+      LDAPTLS_REQCERT: ${LDAPTLS_REQCERT:-demand}
 
   # Tareas programadas de Laravel (backend/routes/console.php), como la limpieza diaria
   # de sesiones vencidas: la misma imagen y el mismo entorno del backend, con

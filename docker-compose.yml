@@ -47,6 +47,18 @@ services:
       DB_PASSWORD: biblioteca
       FRONTEND_URL: http://localhost:5173
       SANCTUM_STATEFUL_DOMAINS: localhost:5173
+      # Login institucional: apagado sin LDAP_HOST. Para probarlo en desarrollo, las
+      # variables van en el .env junto a este archivo (ver docs/login-externo-pendientes.md).
+      LDAP_HOST: ${LDAP_HOST:-}
+      LDAP_PORT: ${LDAP_PORT:-}
+      LDAP_BASE_DN: ${LDAP_BASE_DN:-}
+      LDAP_BIND_USERNAME: ${LDAP_BIND_USERNAME:-}
+      LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
+      LDAP_USER_ATTRIBUTE: ${LDAP_USER_ATTRIBUTE:-mail}
+      LDAP_EMAIL_ATTRIBUTE: ${LDAP_EMAIL_ATTRIBUTE:-mail}
+      LDAP_TLS: ${LDAP_TLS:-false}
+      LDAP_STARTTLS: ${LDAP_STARTTLS:-false}
+      LDAPTLS_REQCERT: ${LDAPTLS_REQCERT:-demand}
     volumes:
       # Solo el reporte de auditoría de dependencias (ver docker-entrypoint.sh)
       # queda mapeado al host para revisarlo sin entrar al contenedor — el

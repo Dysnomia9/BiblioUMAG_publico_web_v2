@@ -15,9 +15,8 @@ use Tests\TestCase;
  * Cubre lo que se puede probar sin depender de un servidor LDAP/Google real:
  * los gates de "no configurado" (503 en vez de intentar conectar), el servicio
  * compartido que mapea un email externo a Staff/Usuario y la vuelta de Google con
- * la respuesta de Google simulada. El flujo de bind LDAP real (search + bind, mapeo
- * de atributos) se verificó manualmente el 2026-08-20 contra un servidor OpenLDAP
- * de prueba.
+ * la respuesta de Google simulada. El login LDAP contra un directorio simulado está en
+ * LdapLoginTest.
  */
 class LoginExternoTest extends TestCase
 {

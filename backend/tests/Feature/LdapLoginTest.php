@@ -1,0 +1,262 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Staff;
+use App\Models\Usuario;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use LdapRecord\LdapInterface;
+use LdapRecord\Testing\LdapFake;
+use PHPUnit\Framework\Assert;
+use Tests\TestCase;
+
+/**
+ * El login institucional contra un directorio simulado (LdapRecord\Testing\LdapFake): el
+ * servidor contesta lo que cada prueba espera, sin un LDAP real. Además del caso feliz,
+ * cubre que solo una clave rechazada (código 49) o un usuario inexistente se contesten
+ * como credenciales inválidas (422): servidor caído o cuenta de servicio mala son 503.
+ */
+class LdapLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const SERVICIO = 'cn=biblioteca,ou=servicios,dc=umag,dc=cl';
+
+    private const BASE = 'dc=umag,dc=cl';
+
+    private const ANA = 'uid=ana,ou=personas,dc=umag,dc=cl';
+
+    private LdapFake $ldap;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'ldap.connections.default.hosts' => ['ldap.umag.prueba'],
+            'ldap.connections.default.base_dn' => self::BASE,
+            'ldap.connections.default.username' => self::SERVICIO,
+            'ldap.connections.default.password' => 'clave-del-servicio',
+            'ldap.attributes.user' => 'uid',
+            'ldap.attributes.email' => 'mail',
+        ]);
+
+        $this->ldap = new LdapFake;
+        $this->app->instance(LdapInterface::class, $this->ldap);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->ldap->assertMinimumExpectationCounts();
+
+        parent::tearDown();
+    }
+
+    /** El filtro tal como lo arma LdapRecord: el valor escapado byte a byte en hexadecimal. */
+    private static function filtro(string $atributo, string $valor): string
+    {
+        return "({$atributo}=".preg_replace('/(..)/', '\\\\$1', bin2hex($valor)).')';
+    }
+
+    private function servicioEntra(): static
+    {
+        $this->ldap->expect(LdapFake::operation('bind')->with(self::SERVICIO, 'clave-del-servicio')->once()->andReturnResponse());
+
+        return $this;
+    }
+
+    /** Lo que ldap_get_entries devolvería: atributos en minúscula, cada uno con 'count'. */
+    private function directorioDevuelve(string $filtro, array $atributos = ['mail' => 'Ana.Perez@UMAG.cl']): static
+    {
+        $entrada = ['dn' => self::ANA, 'count' => 0];
+        foreach ($atributos as $nombre => $valor) {
+            $entrada[$nombre] = ['count' => 1, 0 => $valor];
+            $entrada[$entrada['count']++] = $nombre;
+        }
+
+        $this->ldap->expect(LdapFake::operation('search')
+            ->with(self::BASE, $filtro)
+            ->once()
+            ->andReturn(['count' => 1, 0 => $entrada]));
+
+        return $this;
+    }
+
+    private function directorioNoEncuentra(string $filtro): static
+    {
+        $this->ldap->expect(LdapFake::operation('search')->with(self::BASE, $filtro)->once()->andReturn(['count' => 0]));
+
+        return $this;
+    }
+
+    private function claveDeAna(string $clave, int $codigo = 0): static
+    {
+        $bind = LdapFake::operation('bind')->with(self::ANA, $clave)->once();
+        $codigo === 0
+            ? $bind->andReturnResponse()
+            : $bind->andReturnErrorResponse($codigo)->andReturnError($codigo, $codigo === 49 ? 'Invalid credentials' : "Error {$codigo}");
+        $this->ldap->expect($bind);
+
+        return $this;
+    }
+
+    private function entrar(string $usuario = 'ana', string $clave = 'clave-de-ana', array $extra = [])
+    {
+        return $this->postJson('/api/auth/ldap/login', ['usuario' => $usuario, 'password' => $clave, ...$extra]);
+    }
+
+    public function test_con_usuario_y_clave_correctos_entra_a_la_cuenta_de_ese_correo(): void
+    {
+        $usuario = Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana');
+
+        $token = $this->entrar()->assertOk()->assertJsonPath('tipo', 'usuario')->json('token');
+
+        $this->assertNotEmpty($token);
+        $this->getJson('/api/auth/usuario/me', ['Authorization' => "Bearer {$token}"])->assertOk()->assertJsonPath('id', $usuario->id);
+    }
+
+    public function test_con_cuenta_del_personal_y_de_usuario_pregunta_con_cual_entra(): void
+    {
+        Staff::factory()->create(['email' => 'ana.perez@umag.cl']);
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana');
+
+        $this->entrar()->assertOk()->assertJsonPath('elegir.0.tipo', 'staff')->assertJsonMissingPath('token');
+    }
+
+    public function test_la_clave_rechazada_por_el_directorio_es_credencial_invalida(): void
+    {
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('mala', 49);
+
+        $this->entrar(clave: 'mala')->assertStatus(422)->assertJsonPath('errors.usuario.0', 'Las credenciales no coinciden con ningún registro.');
+    }
+
+    public function test_un_usuario_que_no_esta_en_el_directorio_es_credencial_invalida(): void
+    {
+        $this->servicioEntra()->directorioNoEncuentra(self::filtro('uid', 'nadie'));
+
+        $this->entrar('nadie')->assertStatus(422)->assertJsonPath('errors.usuario.0', 'Las credenciales no coinciden con ningún registro.');
+    }
+
+    public function test_el_asterisco_se_busca_literal_y_no_como_comodin(): void
+    {
+        $this->servicioEntra()->directorioNoEncuentra(self::filtro('uid', '*'));
+
+        $this->entrar('*')->assertStatus(422);
+    }
+
+    public function test_el_servidor_caido_no_se_confunde_con_una_clave_mala(): void
+    {
+        $this->ldap->expect(LdapFake::operation('bind')->once()->andReturnErrorResponse(-1)->andReturnError(-1, "Can't contact LDAP server"));
+
+        $this->entrar()->assertStatus(503)->assertJsonPath('message', fn ($m) => str_contains($m, 'No se pudo conectar'));
+    }
+
+    public function test_la_cuenta_de_servicio_rechazada_es_un_error_del_servidor_y_no_de_la_persona(): void
+    {
+        $this->ldap->expect(LdapFake::operation('bind')->with(self::SERVICIO, 'clave-del-servicio')->once()
+            ->andReturnErrorResponse(49)->andReturnError(49, 'Invalid credentials'));
+
+        $this->entrar()->assertStatus(503);
+    }
+
+    public function test_un_error_del_servidor_al_verificar_la_clave_es_503(): void
+    {
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana', 52);
+
+        $this->entrar()->assertStatus(503);
+    }
+
+    public function test_el_atributo_de_correo_configurado_con_mayusculas_igual_se_encuentra(): void
+    {
+        config(['ldap.attributes.user' => 'sAMAccountName', 'ldap.attributes.email' => 'userPrincipalName']);
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()
+            ->directorioDevuelve(self::filtro('samaccountname', 'ana'), ['samaccountname' => 'ana', 'userprincipalname' => 'ana.perez@umag.cl'])
+            ->claveDeAna('clave-de-ana');
+
+        $this->entrar()->assertOk()->assertJsonPath('tipo', 'usuario');
+    }
+
+    public function test_los_atributos_vacios_vuelven_a_mail(): void
+    {
+        config(['ldap.attributes.user' => '', 'ldap.attributes.email' => ' ']);
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('mail', 'ana.perez@umag.cl'), ['mail' => 'ana.perez@umag.cl'])->claveDeAna('clave-de-ana');
+
+        $this->entrar('ana.perez@umag.cl')->assertOk();
+    }
+
+    public function test_sin_correo_en_el_directorio_lo_dice(): void
+    {
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'), ['uid' => 'ana'])->claveDeAna('clave-de-ana');
+
+        $this->entrar()->assertStatus(422)->assertJsonPath('errors.usuario.0', fn ($m) => str_contains($m, 'no tiene un correo'));
+    }
+
+    public function test_cuenta_valida_en_el_directorio_pero_sin_cuenta_en_biblioumag(): void
+    {
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana');
+
+        $this->entrar()->assertStatus(422)->assertJsonPath('errors.usuario.0', fn ($m) => str_contains($m, 'no está habilitada'));
+    }
+
+    public function test_ldap_probar_recorre_los_pasos_sin_mostrar_la_clave(): void
+    {
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana');
+
+        $this->artisan('ldap:probar', ['usuario' => 'ana', '--clave' => true])
+            ->expectsQuestion('Contraseña de esa persona', 'clave-de-ana')
+            ->expectsOutputToContain('Conectado con la cuenta de servicio')
+            ->expectsOutputToContain(self::ANA)
+            ->expectsOutputToContain('una cuenta de usuario')
+            ->expectsOutputToContain('Contraseña aceptada')
+            ->assertSuccessful();
+    }
+
+    public function test_ldap_probar_distingue_la_cuenta_de_servicio_mala(): void
+    {
+        $this->ldap->expect(LdapFake::operation('bind')->once()->andReturnErrorResponse(49)->andReturnError(49, 'Invalid credentials'));
+
+        $this->artisan('ldap:probar')
+            ->expectsOutputToContain('revisa LDAP_BIND_USERNAME y LDAP_BIND_PASSWORD')
+            ->assertFailed();
+    }
+
+    /** Como las deja Docker Compose sin valor: definidas pero vacías. */
+    public function test_la_configuracion_con_variables_vacias_usa_los_valores_por_defecto(): void
+    {
+        $leer = function (array $variables): array {
+            $antes = [];
+            foreach ($variables as $nombre => $valor) {
+                $antes[$nombre] = $_SERVER[$nombre] ?? null;
+                $_SERVER[$nombre] = $_ENV[$nombre] = $valor;
+            }
+            try {
+                return require config_path('ldap.php');
+            } finally {
+                foreach ($antes as $nombre => $valor) {
+                    if ($valor === null) {
+                        unset($_SERVER[$nombre], $_ENV[$nombre]);
+                    } else {
+                        $_SERVER[$nombre] = $_ENV[$nombre] = $valor;
+                    }
+                }
+            }
+        };
+
+        $vacias = $leer(['LDAP_PORT' => '', 'LDAP_TLS' => 'false', 'LDAP_USER_ATTRIBUTE' => '', 'LDAP_EMAIL_ATTRIBUTE' => '']);
+        Assert::assertSame(389, $vacias['connections']['default']['port']);
+        Assert::assertSame(['user' => 'mail', 'email' => 'mail'], $vacias['attributes']);
+
+        $ldaps = $leer(['LDAP_PORT' => '', 'LDAP_TLS' => 'true']);
+        Assert::assertSame(636, $ldaps['connections']['default']['port']);
+        Assert::assertTrue($ldaps['connections']['default']['use_tls']);
+        Assert::assertFalse($ldaps['connections']['default']['use_starttls']);
+
+        Assert::assertSame(3269, $leer(['LDAP_PORT' => '3269', 'LDAP_TLS' => 'true'])['connections']['default']['port']);
+    }
+}
