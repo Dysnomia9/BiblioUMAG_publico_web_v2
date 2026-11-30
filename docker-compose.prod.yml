@@ -79,7 +79,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      GOOGLE_DOMINIOS: ${GOOGLE_DOMINIOS:-}
+      GOOGLE_DOMINIOS: ${GOOGLE_DOMINIOS:-umag.cl,umagallanes.cl}
       # LDAP: LDAP_TLS=true es LDAPS (puerto 636 si no se indica otro) y
       # LDAP_STARTTLS=true cifra en el 389. LDAPTLS_REQCERT lo lee la librería
       # LDAP: «demand» exige un certificado válido; «never» solo como último recurso

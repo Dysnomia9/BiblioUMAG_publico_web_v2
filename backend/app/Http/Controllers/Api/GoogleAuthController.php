@@ -71,11 +71,12 @@ class GoogleAuthController extends Controller
         // Solo correos que Google confirma como del dueño de la cuenta y, si se
         // configuraron dominios (GOOGLE_DOMINIOS), cuentas de esos dominios.
         $datos = $googleUser->getRaw();
-        if (! filter_var($datos['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) || ! $this->dominioPermitido($datos['hd'] ?? null)) {
+        $email = (string) $googleUser->getEmail();
+        if (! filter_var($datos['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN) || ! $this->dominioPermitido($datos['hd'] ?? null, $email)) {
             return $this->volverConError('google_no_permitido');
         }
 
-        $cuentas = $this->loginUnificado->cuentasPorEmail((string) $googleUser->getEmail());
+        $cuentas = $this->loginUnificado->cuentasPorEmail($email);
 
         if (! $cuentas) {
             return $this->volverConError('google_sin_cuenta');
@@ -110,11 +111,24 @@ class GoogleAuthController extends Controller
             : $resultado);
     }
 
-    private function dominioPermitido(?string $dominio): bool
+    /**
+     * Con GOOGLE_DOMINIOS se exigen dos cosas: que la cuenta sea de un Workspace permitido
+     * (`hd`; un Gmail personal creado con un correo @umag.cl no lo trae) y que el correo
+     * sea de un dominio permitido. Se miran por separado porque, si umagallanes.cl es un
+     * dominio secundario del Workspace de umag.cl, Google entrega hd=umag.cl aunque el
+     * correo sea @umagallanes.cl.
+     */
+    private function dominioPermitido(?string $hd, string $email): bool
     {
         $permitidos = config('services.google.dominios', []);
+        if ($permitidos === []) {
+            return true;
+        }
 
-        return $permitidos === [] || in_array(mb_strtolower((string) $dominio), $permitidos, true);
+        $dominioDelCorreo = mb_strtolower(substr(strrchr($email, '@') ?: '', 1));
+
+        return in_array(mb_strtolower((string) $hd), $permitidos, true)
+            && in_array($dominioDelCorreo, $permitidos, true);
     }
 
     private function volverConError(string $error): RedirectResponse

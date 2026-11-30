@@ -12,35 +12,49 @@ contra un servidor OpenLDAP real (ver «Cómo está probado» más abajo).
 
 ## Google OAuth
 
-1. Ir a [Google Cloud Console](https://console.cloud.google.com/) → crear un
-   proyecto (o usar uno existente) → **APIs & Services → Credentials**.
-2. Crear un **OAuth Client ID**, tipo "Web application".
-3. En **Authorized redirect URIs**, agregar exactamente:
-   - Desarrollo: `http://localhost:8000/api/auth/google/callback`
+Lo hace alguien de Informática con acceso a la cuenta de Google Workspace de la UMAG:
+
+1. Ir a [Google Cloud Console](https://console.cloud.google.com/) y crear un
+   proyecto **dentro de la organización de la UMAG** (o usar uno existente).
+2. **APIs & Services → OAuth consent screen**: tipo de usuario **Internal**.
+   Así solo entran cuentas del Workspace y Google no exige verificar la app.
+3. **APIs & Services → Credentials → Create credentials → OAuth Client ID**,
+   tipo "Web application". En **Authorized redirect URIs** agregar exactamente:
    - Producción: `https://<dominio-real-del-backend>/api/auth/google/callback`
-4. Copiar el **Client ID** y **Client Secret** que genera Google.
-5. Completar en `backend/.env` (no en `.env.example`, ese es solo la
-   plantilla):
-   ```
-   GOOGLE_CLIENT_ID=<el que dio Google>
-   GOOGLE_CLIENT_SECRET=<el que dio Google>
-   GOOGLE_REDIRECT_URI=http://localhost:8000/api/auth/google/callback
-   GOOGLE_DOMINIOS=umag.cl,alumnos.umag.cl
-   ```
-   `GOOGLE_DOMINIOS` son los dominios de Google Workspace que se aceptan
-   (confirmar con informática cuáles son los reales). Vacío acepta cualquier
-   cuenta de Google con el correo verificado.
-6. `docker compose up --build backend` (el `.env` se hornea en la imagen al
-   build, así que un simple restart no alcanza; ver "Cómo se arma la imagen del
-   backend" en el `README.md`).
-7. Probar: entrar a `/login`, click en "Continuar con Google", debería
-   redirigir de verdad a la pantalla de consentimiento de Google.
+   - Desarrollo (opcional): `http://localhost:8000/api/auth/google/callback`
+4. Copiar el **Client ID** y el **Client Secret**.
+
+**Dónde van las variables.** Igual que las del LDAP: el `backend/.env` no entra a
+la imagen, así que tienen que llegarle a Docker Compose.
+
+- **Producción:** en `backend/.env.production` (o el entorno del servidor):
+  ```
+  GOOGLE_CLIENT_ID=<el que dio Google>
+  GOOGLE_CLIENT_SECRET=<el que dio Google>
+  GOOGLE_REDIRECT_URI=https://<dominio-real-del-backend>/api/auth/google/callback
+  GOOGLE_DOMINIOS=umag.cl,umagallanes.cl
+  ```
+  y `docker compose -f docker-compose.prod.yml --env-file backend/.env.production up -d`.
+- **Desarrollo:** `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en el `.env` junto a
+  `docker-compose.yml` (la URI y los dominios ya tienen valor por defecto), y
+  `docker compose up -d backend`.
+
+No hace falta reconstruir la imagen: basta con recrear el contenedor. Para
+probarlo: `/login` → «Continuar con Google» tiene que llevar a la pantalla de
+Google y volver con la sesión iniciada.
+
+**Dominios.** Con `GOOGLE_DOMINIOS=umag.cl,umagallanes.cl` se exigen dos cosas:
+que la cuenta sea del Workspace (Google lo indica con `hd`; un Gmail personal
+creado con un correo `@umag.cl` no lo trae) y que el correo sea de uno de esos
+dominios. Sirve tanto si `umagallanes.cl` es un Workspace propio como si es un
+dominio secundario del de `umag.cl` (en ese caso Google entrega `hd=umag.cl`
+aunque el correo sea `@umagallanes.cl`). Si se deja sin definir, Docker Compose
+usa esos dos dominios.
 
 **Cómo queda protegido**: la API no tiene sesión, así que el `state` de OAuth
 viaja en una cookie y se compara al volver (sin eso, alguien podría dejar a otra
 persona con la sesión de su cuenta). Se exige que Google marque el correo como
-verificado y, con `GOOGLE_DOMINIOS`, que la cuenta sea de uno de esos dominios
-(con uno solo, Google ni siquiera ofrece otras cuentas). Al volver, el frontend
+verificado y, con `GOOGLE_DOMINIOS`, lo descrito en «Dominios». Al volver, el frontend
 no recibe el token en la URL, sino un código que sirve una sola vez y por un
 minuto, y lo canjea con `POST /api/auth/google/canjear`.
 

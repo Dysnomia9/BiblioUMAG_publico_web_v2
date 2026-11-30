@@ -93,7 +93,7 @@ en la universidad y la forma de publicar la aplicación en su infraestructura
    la configuración paso a paso. Detalle exacto en
    `docs/login-externo-pendientes.md`.
 8. **Login con Google**: si quieren habilitar "Continuar con Google" con
-   cuentas `@umag.cl`, necesitamos un Client ID/Secret de un proyecto en
+   cuentas `@umag.cl` y `@umagallanes.cl`, necesitamos un Client ID/Secret de un proyecto en
    Google Cloud Console (lo puede generar cualquiera con acceso a la cuenta
    de Google Workspace de la universidad). Detalle exacto en
    `docs/login-externo-pendientes.md`.

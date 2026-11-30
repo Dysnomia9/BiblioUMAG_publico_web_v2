@@ -48,6 +48,12 @@ services:
       DB_PASSWORD: biblioteca
       FRONTEND_URL: http://localhost:5173
       SANCTUM_STATEFUL_DOMAINS: localhost:5173
+      # Login con Google: apagado sin GOOGLE_CLIENT_ID. Igual que el LDAP, para probarlo
+      # en desarrollo las variables van en el .env junto a este archivo.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8000/api/auth/google/callback}
+      GOOGLE_DOMINIOS: ${GOOGLE_DOMINIOS:-umag.cl,umagallanes.cl}
       # Login institucional: apagado sin LDAP_HOST. Para probarlo en desarrollo, las
       # variables van en el .env junto a este archivo (ver docs/login-externo-pendientes.md).
       LDAP_HOST: ${LDAP_HOST:-}

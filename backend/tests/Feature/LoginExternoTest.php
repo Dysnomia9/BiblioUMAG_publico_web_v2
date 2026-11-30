@@ -120,6 +120,44 @@ class LoginExternoTest extends TestCase
         $this->volverDeGoogle()->assertRedirectContains('/login?codigo=');
     }
 
+    public function test_google_acepta_umagallanes_aunque_el_workspace_sea_umag(): void
+    {
+        $this->configurarGoogle(['dominios' => ['umag.cl', 'umagallanes.cl']]);
+        Usuario::factory()->create(['email' => 'alumno@umagallanes.cl']);
+        // Dominio secundario del mismo Workspace: Google entrega el principal en hd.
+        $this->googleDevuelve('alumno@umagallanes.cl', ['email_verified' => true, 'hd' => 'umag.cl']);
+
+        $this->volverDeGoogle()->assertRedirectContains('/login?codigo=');
+    }
+
+    public function test_google_acepta_umagallanes_como_workspace_propio(): void
+    {
+        $this->configurarGoogle(['dominios' => ['umag.cl', 'umagallanes.cl']]);
+        Usuario::factory()->create(['email' => 'alumno@umagallanes.cl']);
+        $this->googleDevuelve('alumno@umagallanes.cl', ['email_verified' => true, 'hd' => 'umagallanes.cl']);
+
+        $this->volverDeGoogle()->assertRedirectContains('/login?codigo=');
+    }
+
+    public function test_google_rechaza_un_correo_ajeno_aunque_el_workspace_sea_permitido(): void
+    {
+        $this->configurarGoogle(['dominios' => ['umag.cl', 'umagallanes.cl']]);
+        Usuario::factory()->create(['email' => 'alguien@otro.cl']);
+        $this->googleDevuelve('alguien@otro.cl', ['email_verified' => true, 'hd' => 'umag.cl']);
+
+        $this->volverDeGoogle()->assertRedirectContains('error=google_no_permitido');
+    }
+
+    public function test_google_rechaza_un_gmail_personal_creado_con_correo_institucional(): void
+    {
+        $this->configurarGoogle(['dominios' => ['umag.cl', 'umagallanes.cl']]);
+        Usuario::factory()->create(['email' => 'alumno@umag.cl']);
+        // Cuenta de Google que no pertenece al Workspace: no trae hd.
+        $this->googleDevuelve('alumno@umag.cl', ['email_verified' => true]);
+
+        $this->volverDeGoogle()->assertRedirectContains('error=google_no_permitido');
+    }
+
     public function test_ldap_login_devuelve_503_sin_ldap_host_configurado(): void
     {
         config(['ldap.connections.default.hosts' => []]);
