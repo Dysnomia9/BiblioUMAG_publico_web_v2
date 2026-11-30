@@ -70,16 +70,16 @@ php artisan migrate --force
 echo ">> Verificando datos de prueba..."
 STAFF_COUNT=$(php artisan tinker --execute="echo \App\Models\Staff::count();" 2>/dev/null | tr -d '[:space:]')
 if [ "$STAFF_COUNT" = "0" ] || [ -z "$STAFF_COUNT" ]; then
-  # En desarrollo, DATOS_DE_PRUEBA=no (docker-compose.yml) arranca la base vacía, como en
-  # producción: para ensayar la carga de los datos reales.
-  if [ "$ES_DESARROLLO" = "true" ] && [ "${DATOS_DE_PRUEBA:-si}" != "no" ]; then
+  # La base arranca vacía, como en producción, salvo que en desarrollo se pidan los
+  # datos de prueba con DATOS_DE_PRUEBA=si (docker-compose.yml lo deja en «no»).
+  if [ "$ES_DESARROLLO" = "true" ] && [ "${DATOS_DE_PRUEBA:-no}" = "si" ]; then
     echo ">> No hay datos de prueba aún, cargando mockup inicial (staff, usuarios, salas, entradas, préstamos)..."
     php artisan mockup:datos
   else
     # Los datos de prueba traen admin@umag.cl / admin123 con acceso total: fuera de
     # desarrollo la primera cuenta se crea a mano, con una contraseña al azar.
     if [ "$ES_DESARROLLO" = "true" ]; then
-      echo ">> Sin cuentas del personal y DATOS_DE_PRUEBA=no: la base queda vacía, sin datos de prueba."
+      echo ">> Sin cuentas del personal: la base queda vacía, sin datos de prueba (con DATOS_DE_PRUEBA=si se cargarían)."
       echo "   Crea la cuenta de administrador general (con una contraseña al azar) con:"
       echo "   docker compose exec backend php artisan sistema:iniciar"
     else

@@ -60,8 +60,8 @@ services:
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       # El "db" de este compose no tiene SSL: con 'require', el backend no se conecta
-      # nunca. Con 'prefer' usa SSL si la base lo ofrece. Si Informática entrega un
-      # Postgres externo que lo exige, DB_SSLMODE=require en el entorno.
+      # nunca. Con 'prefer' usa SSL si la base lo ofrece. Con un Postgres externo que
+      # lo exija, DB_SSLMODE=require en el entorno.
       DB_SSLMODE: ${DB_SSLMODE:-prefer}
       FRONTEND_URL: ${FRONTEND_URL}
       SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS}
@@ -110,7 +110,7 @@ services:
     environment: *entorno-backend
     entrypoint: ["php", "artisan", "schedule:work"]
 
-  # La puerta de entrada de la API (puerto 8000, el mismo de siempre): nginx recibe
+  # La puerta de entrada de la API (puerto 8000): nginx recibe
   # las peticiones y se las pasa a PHP-FPM del servicio "backend".
   api:
     build:

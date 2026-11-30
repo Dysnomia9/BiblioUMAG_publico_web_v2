@@ -58,7 +58,13 @@ la IP del computador. Postgres sigue solo en `127.0.0.1`.
 
 ### Cuentas de prueba
 
-Una por cada rol de fábrica:
+Una base nueva arranca **vacía**, sin cuentas ni datos ficticios (ver
+[Datos de prueba y base vacía](#datos-de-prueba-y-base-vacía)): la primera cuenta
+se crea con `docker compose exec backend php artisan sistema:iniciar`. Para
+trabajar con datos de prueba, pon `DATOS_DE_PRUEBA=si` en un `.env` junto a
+`docker-compose.yml` antes de levantar una base nueva, o corre
+`docker compose exec backend php artisan mockup:datos`. Traen una cuenta por cada
+rol de fábrica:
 
 | Rol | Correo | Contraseña |
 |---|---|---|
@@ -462,7 +468,7 @@ preparado para mostrar una función, y dos estudiantes extranjeros (DNI argentin
 38456123 y pasaporte brasileño FT482913).
 
 La carga automática de datos de prueba requiere `APP_ENV=local` (lo pone
-`docker-compose.yml`). El comando solo está disponible en desarrollo y pruebas
+`docker-compose.yml`) y `DATOS_DE_PRUEBA=si` (por defecto es `no`). El comando solo está disponible en desarrollo y pruebas
 (`APP_ENV=local` o `APP_ENV=testing`); en producción no se registra y no tiene
 opción `--force`. Lo que el sistema necesita para funcionar (roles, catálogos base
 y salas) lo crean las migraciones.
@@ -479,14 +485,10 @@ Queda solo lo que crean las migraciones y la cuenta del administrador general,
 `admin@umag.cl`, con una contraseña al azar que se muestra una vez (otro correo:
 `sistema:iniciar <correo> --nombre="Nombre Apellido"`).
 
-Para que una base nueva nazca vacía, sin pasar por los datos de prueba:
+Una base nueva nace vacía por defecto (`DATOS_DE_PRUEBA=no`). Para empezar de cero:
 
 ```bash
 docker compose down -v
-```
-
-```bash
-echo DATOS_DE_PRUEBA=no > .env
 ```
 
 ```bash
