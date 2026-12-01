@@ -78,10 +78,17 @@ directorio y reiniciar. Hay que pedirle a **Informática de la UMAG**:
 | Puerto, si no es el estándar | `LDAP_PORT` | vacío: 636 con LDAPS, 389 si no |
 | Dónde buscar a las personas | `LDAP_BASE_DN` | `dc=umag,dc=cl` (preguntarlo, no adivinarlo) |
 | Cuenta de servicio de solo lectura | `LDAP_BIND_USERNAME` / `LDAP_BIND_PASSWORD` | `biblioteca@umag.cl` o su DN completo |
-| Qué escribe la persona en el login | `LDAP_USER_ATTRIBUTE` | `sAMAccountName` (AD), `uid` (OpenLDAP), `mail` (por defecto) |
+| Qué escribe la persona en el login (uno o varios, separados por coma) | `LDAP_USER_ATTRIBUTE` | `sAMAccountName` (AD), `uid` (OpenLDAP), `mail` (por defecto), `uid,employeeNumber` |
 | Qué atributo tiene su correo | `LDAP_EMAIL_ATTRIBUTE` | `mail` (por defecto) o `userPrincipalName` |
 
 Los nombres de atributo se pueden escribir con mayúsculas o sin ellas.
+Con varios atributos, la persona puede escribir cualquiera de ellos. Si lo que escribe
+tiene forma de RUT (`8.345.323-6`, `83453236`), también se busca como `8345323-6`, que
+es como suele guardarlo el directorio.
+
+Los datos reales del directorio de la UMAG (servidor, DN, cuenta de servicio) **no van
+en este repositorio, que es público**: van solo en `backend/.env.production` del servidor,
+que git ignora.
 
 **Cifrado.** `LDAP_TLS=true` es LDAPS (`ldaps://`, puerto 636).
 `LDAP_STARTTLS=true` cifra una conexión normal en el 389. Se usa uno de los

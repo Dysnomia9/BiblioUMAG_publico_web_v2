@@ -49,13 +49,48 @@ class LdapDirectorio
 
     /**
      * La entrada de la persona, buscada con la cuenta de servicio ya conectada; null si no
-     * está. LdapRecord escapa el valor, así que un «*» no sirve de comodín.
+     * está. Con varios atributos configurados (LDAP_USER_ATTRIBUTE=uid,employeeNumber) la
+     * persona puede escribir cualquiera de ellos. Si lo que escribió parece un RUT, también
+     * se busca escrito como «12345678-9» (sin puntos), que es como lo guarda el directorio.
+     * LdapRecord escapa el valor, así que un «*» no sirve de comodín.
      *
      * @return array<string, mixed>|null
      */
     public function buscar(Connection $conexion, string $usuario): ?array
     {
-        return $conexion->query()->where($this->atributoUsuario(), '=', $usuario)->first();
+        $condiciones = [];
+        foreach ($this->atributosUsuario() as $atributo) {
+            foreach (array_unique(array_filter([$usuario, self::rut($usuario)])) as $valor) {
+                $condiciones[] = [$atributo, $valor];
+            }
+        }
+
+        $query = $conexion->query();
+
+        if (count($condiciones) === 1) {
+            return $query->where($condiciones[0][0], '=', $condiciones[0][1])->first();
+        }
+
+        return $query->orFilter(function ($q) use ($condiciones) {
+            foreach ($condiciones as [$atributo, $valor]) {
+                $q->where($atributo, '=', $valor);
+            }
+        })->first();
+    }
+
+    /**
+     * «8.345.323-6», «8345323-6», «83453236» o «8345323-k» → «8345323-6» / «8345323-K»;
+     * null si no tiene forma de RUT (un uid como «emunoz» no la tiene).
+     */
+    public static function rut(string $texto): ?string
+    {
+        $limpio = strtoupper(str_replace(['.', ' '], '', trim($texto)));
+
+        if (! preg_match('/^(\d{6,8})-?([\dK])$/', $limpio, $m)) {
+            return null;
+        }
+
+        return "{$m[1]}-{$m[2]}";
     }
 
     /**
@@ -105,9 +140,18 @@ class LdapDirectorio
         return trim(sprintf('[%d] %s %s', $error->getErrorCode(), $error->getErrorMessage(), $error->getDiagnosticMessage() ?? ''));
     }
 
+    /** Los atributos por los que se busca a la persona, en minúscula (ver buscar()). */
+    public function atributosUsuario(): array
+    {
+        $nombres = array_filter(array_map('trim', explode(',', (string) config('ldap.attributes.user'))));
+
+        return $nombres ? array_values(array_unique(array_map('strtolower', $nombres))) : ['mail'];
+    }
+
+    /** Para mostrarlos: «uid o employeenumber». */
     public function atributoUsuario(): string
     {
-        return $this->atributo('user');
+        return implode(' o ', $this->atributosUsuario());
     }
 
     public function atributoCorreo(): string

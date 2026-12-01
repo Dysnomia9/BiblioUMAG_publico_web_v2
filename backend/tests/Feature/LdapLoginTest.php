@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Staff;
 use App\Models\Usuario;
+use App\Services\LdapDirectorio;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LdapRecord\LdapInterface;
 use LdapRecord\Testing\LdapFake;
@@ -145,6 +146,31 @@ class LdapLoginTest extends TestCase
         $this->servicioEntra()->directorioNoEncuentra(self::filtro('uid', '*'));
 
         $this->entrar('*')->assertStatus(422);
+    }
+
+    /** Con LDAP_USER_ATTRIBUTE=uid,employeeNumber se puede entrar con el usuario o con el RUT. */
+    public function test_con_varios_atributos_entra_con_el_usuario_o_con_el_rut(): void
+    {
+        config(['ldap.attributes.user' => 'uid, employeeNumber']);
+        $usuario = Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+
+        $this->servicioEntra()->directorioDevuelve('(|'.self::filtro('uid', 'ana').self::filtro('employeenumber', 'ana').')')->claveDeAna('clave-de-ana');
+        $this->entrar('ana')->assertOk()->assertJsonPath('tipo', 'usuario');
+
+        // El RUT con puntos también se busca sin ellos, que es como lo guarda el directorio.
+        $this->servicioEntra()->directorioDevuelve('(|'
+            .self::filtro('uid', '8.345.323-k').self::filtro('uid', '8345323-K')
+            .self::filtro('employeenumber', '8.345.323-k').self::filtro('employeenumber', '8345323-K').')')->claveDeAna('clave-de-ana');
+        $this->entrar('8.345.323-k')->assertOk()->assertJsonPath('tipo', 'usuario');
+    }
+
+    public function test_el_rut_se_normaliza_solo_si_tiene_forma_de_rut(): void
+    {
+        Assert::assertSame('8345323-6', LdapDirectorio::rut('8.345.323-6'));
+        Assert::assertSame('8345323-6', LdapDirectorio::rut('83453236'));
+        Assert::assertSame('12345678-K', LdapDirectorio::rut(' 12.345.678-k '));
+        Assert::assertNull(LdapDirectorio::rut('emunoz'));
+        Assert::assertNull(LdapDirectorio::rut('ana.perez@umag.cl'));
     }
 
     public function test_el_servidor_caido_no_se_confunde_con_una_clave_mala(): void
