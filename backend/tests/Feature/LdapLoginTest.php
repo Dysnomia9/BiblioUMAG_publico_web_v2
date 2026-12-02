@@ -252,6 +252,114 @@ class LdapLoginTest extends TestCase
             ->assertFailed();
     }
 
+    /** Sin cuenta de servicio y con plantilla de DN: el login entra directo como la persona. */
+    private function modoDirecto(): static
+    {
+        config([
+            'ldap.connections.default.username' => '',
+            'ldap.connections.default.password' => '',
+            'ldap.user_dn' => 'uid={usuario},ou=personas,dc=umag,dc=cl',
+        ]);
+
+        return $this;
+    }
+
+    public function test_modo_directo_entra_con_su_clave_sin_cuenta_de_servicio(): void
+    {
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->modoDirecto()->claveDeAna('clave-de-ana')->directorioDevuelve(self::filtro('uid', 'ana'));
+
+        $this->entrar()->assertOk()->assertJsonPath('tipo', 'usuario');
+        $this->assertTrue((new LdapDirectorio)->modoDirecto());
+    }
+
+    public function test_modo_directo_la_clave_mala_es_credencial_invalida(): void
+    {
+        $this->modoDirecto()->claveDeAna('mala', 49);
+
+        $this->entrar(clave: 'mala')->assertStatus(422)->assertJsonPath('errors.usuario.0', 'Las credenciales no coinciden con ningún registro.');
+    }
+
+    public function test_modo_directo_rechaza_nombres_que_alterarian_el_dn_sin_tocar_el_servidor(): void
+    {
+        // Sin expectativas en el LdapFake: cualquier bind o búsqueda haría fallar la prueba.
+        $this->modoDirecto();
+
+        foreach (['ana,ou=admins', 'uid=ana', 'ana\\2c', 'ana)(uid=*', 'ana perez'] as $nombre) {
+            $this->entrar($nombre)->assertStatus(422)->assertJsonPath('errors.usuario.0', 'Las credenciales no coinciden con ningún registro.');
+            $this->assertNull((new LdapDirectorio)->dnDeUsuario($nombre), $nombre);
+        }
+
+        $this->assertSame('uid=ana.perez-2@umag,ou=personas,dc=umag,dc=cl', (new LdapDirectorio)->dnDeUsuario('ana.perez-2@umag'));
+    }
+
+    public function test_modo_directo_con_el_servidor_caido_es_503(): void
+    {
+        $this->modoDirecto();
+        $this->ldap->expect(LdapFake::operation('bind')->once()->andReturnErrorResponse(-1)->andReturnError(-1, "Can't contact LDAP server"));
+
+        $this->entrar()->assertStatus(503);
+    }
+
+    public function test_modo_directo_si_no_puede_leer_su_entrada_dice_que_no_tiene_correo(): void
+    {
+        $this->modoDirecto()->claveDeAna('clave-de-ana')->directorioNoEncuentra(self::filtro('uid', 'ana'));
+
+        $this->entrar()->assertStatus(422)->assertJsonPath('errors.usuario.0', fn ($m) => str_contains($m, 'no tiene un correo'));
+    }
+
+    public function test_modo_directo_nunca_hace_bind_con_clave_vacia(): void
+    {
+        // Sin expectativas en el LdapFake: cualquier bind o búsqueda haría fallar la prueba.
+        $this->modoDirecto();
+        $directorio = new LdapDirectorio;
+
+        $this->assertNull($directorio->entrarComoPersona($directorio->conexion(), 'ana', ''));
+    }
+
+    public function test_con_cuenta_de_servicio_configurada_la_plantilla_de_dn_se_ignora(): void
+    {
+        config(['ldap.user_dn' => 'uid={usuario},ou=otra,dc=umag,dc=cl']);
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'))->claveDeAna('clave-de-ana');
+
+        $this->assertFalse((new LdapDirectorio)->modoDirecto());
+        $this->entrar()->assertOk();
+    }
+
+    public function test_ldap_probar_en_modo_directo_entra_como_la_persona(): void
+    {
+        Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
+        $this->modoDirecto()->claveDeAna('clave-de-ana')->directorioDevuelve(self::filtro('uid', 'ana'));
+
+        $this->artisan('ldap:probar', ['usuario' => 'ana', '--clave' => true])
+            ->expectsOutputToContain('Modo directo')
+            ->expectsOutputToContain('DN: '.self::ANA)
+            ->expectsQuestion('Contraseña de esa persona', 'clave-de-ana')
+            ->expectsOutputToContain('Contraseña aceptada')
+            ->expectsOutputToContain('una cuenta de usuario')
+            ->assertSuccessful();
+    }
+
+    public function test_ldap_probar_en_modo_directo_sin_clave_explica_que_la_necesita(): void
+    {
+        $this->modoDirecto();
+
+        $this->artisan('ldap:probar', ['usuario' => 'ana'])
+            ->expectsOutputToContain('agrega --clave')
+            ->assertSuccessful();
+    }
+
+    public function test_ldap_probar_en_modo_directo_con_clave_mala_sugiere_revisar_la_plantilla(): void
+    {
+        $this->modoDirecto()->claveDeAna('mala', 49);
+
+        $this->artisan('ldap:probar', ['usuario' => 'ana', '--clave' => true])
+            ->expectsQuestion('Contraseña de esa persona', 'mala')
+            ->expectsOutputToContain('revisa LDAP_USER_DN')
+            ->assertFailed();
+    }
+
     /** Como las deja Docker Compose sin valor: definidas pero vacías. */
     public function test_la_configuracion_con_variables_vacias_usa_los_valores_por_defecto(): void
     {

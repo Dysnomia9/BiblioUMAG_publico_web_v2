@@ -61,6 +61,8 @@ services:
       LDAP_BASE_DN: ${LDAP_BASE_DN:-}
       LDAP_BIND_USERNAME: ${LDAP_BIND_USERNAME:-}
       LDAP_BIND_PASSWORD: ${LDAP_BIND_PASSWORD:-}
+      # Sin cuenta de servicio: plantilla del DN con {usuario} (modo directo).
+      LDAP_USER_DN: ${LDAP_USER_DN:-}
       LDAP_USER_ATTRIBUTE: ${LDAP_USER_ATTRIBUTE:-mail}
       LDAP_EMAIL_ATTRIBUTE: ${LDAP_EMAIL_ATTRIBUTE:-mail}
       LDAP_TLS: ${LDAP_TLS:-false}

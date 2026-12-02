@@ -11,6 +11,10 @@ use LdapRecord\LdapRecordException;
  * (LdapAuthController) y el diagnóstico `php artisan ldap:probar`. Patrón «search + bind»:
  * entra con la cuenta de servicio, busca a la persona por el atributo configurado y recién
  * ahí prueba su contraseña, sin suponer un formato de DN.
+ *
+ * Sin cuenta de servicio hay un «modo directo» (ver modoDirecto()): el DN de la persona se
+ * arma con la plantilla LDAP_USER_DN, se entra con su propia clave y con esa misma
+ * conexión se lee su entrada (en el directorio de la UMAG cada persona puede leer la suya).
  */
 class LdapDirectorio
 {
@@ -20,6 +24,64 @@ class LdapDirectorio
     public function configurado(): bool
     {
         return ! empty($this->config()['hosts']);
+    }
+
+    /** Sin cuenta de servicio y con una plantilla de DN que tiene {usuario}. */
+    public function modoDirecto(): bool
+    {
+        $plantilla = $this->plantillaDn();
+
+        return trim((string) ($this->config()['username'] ?? '')) === ''
+            && $plantilla !== null
+            && str_contains($plantilla, '{usuario}');
+    }
+
+    /** LDAP_USER_DN, p. ej. «uid={usuario},ou=personas,dc=umag,dc=cl»; null si está vacía. */
+    public function plantillaDn(): ?string
+    {
+        $plantilla = trim((string) config('ldap.user_dn'));
+
+        return $plantilla !== '' ? $plantilla : null;
+    }
+
+    /**
+     * El DN de la persona según la plantilla; null si el nombre trae caracteres que no
+     * corresponden a un usuario. Se rechaza en vez de escapar: con una coma, un «=» o una
+     * barra se podría alterar el DN y entrar como otra entrada del directorio.
+     */
+    public function dnDeUsuario(string $usuario): ?string
+    {
+        $plantilla = $this->plantillaDn();
+
+        if ($plantilla === null || ! preg_match('/^[\pL\pN._@-]{1,128}$/u', $usuario)) {
+            return null;
+        }
+
+        return str_replace('{usuario}', $usuario, $plantilla);
+    }
+
+    /**
+     * Modo directo: entra como la persona (el bind con su clave es la verificación) y lee
+     * su entrada con esa misma conexión. Null si el nombre no es válido o la clave está
+     * vacía: un bind con clave vacía es anónimo y el servidor lo aceptaría sin verificar
+     * nada. Si la búsqueda no la encuentra, devuelve solo su DN (el login dirá que no
+     * tiene correo).
+     *
+     * @return array<string, mixed>|null
+     *
+     * @throws LdapRecordException
+     */
+    public function entrarComoPersona(Connection $conexion, string $usuario, string $password): ?array
+    {
+        $dn = $this->dnDeUsuario($usuario);
+
+        if ($dn === null || $password === '') {
+            return null;
+        }
+
+        $conexion->connect($dn, $password);
+
+        return $this->buscar($conexion, $usuario) ?? ['dn' => $dn];
     }
 
     /** Conexión nueva, todavía sin autenticar. */

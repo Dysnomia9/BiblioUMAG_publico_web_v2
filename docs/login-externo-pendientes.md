@@ -78,6 +78,7 @@ directorio y reiniciar. Hay que pedirle a **Informática de la UMAG**:
 | Puerto, si no es el estándar | `LDAP_PORT` | vacío: 636 con LDAPS, 389 si no |
 | Dónde buscar a las personas | `LDAP_BASE_DN` | `dc=umag,dc=cl` (preguntarlo, no adivinarlo) |
 | Cuenta de servicio de solo lectura | `LDAP_BIND_USERNAME` / `LDAP_BIND_PASSWORD` | `biblioteca@umag.cl` o su DN completo |
+| Sin cuenta de servicio: plantilla del DN de cada persona | `LDAP_USER_DN` | `uid={usuario},ou=personas,dc=umag,dc=cl` |
 | Qué escribe la persona en el login (uno o varios, separados por coma) | `LDAP_USER_ATTRIBUTE` | `sAMAccountName` (AD), `uid` (OpenLDAP), `mail` (por defecto), `uid,employeeNumber` |
 | Qué atributo tiene su correo | `LDAP_EMAIL_ATTRIBUTE` | `mail` (por defecto) o `userPrincipalName` |
 
@@ -85,6 +86,24 @@ Los nombres de atributo se pueden escribir con mayúsculas o sin ellas.
 Con varios atributos, la persona puede escribir cualquiera de ellos. Si lo que escribe
 tiene forma de RUT (`8.345.323-6`, `83453236`), también se busca como `8345323-6`, que
 es como suele guardarlo el directorio.
+
+**Sin cuenta de servicio (modo directo).** Si no hay contraseña para una cuenta de
+servicio, se puede entrar directamente como la persona. Se activa cuando se cumplen dos
+condiciones:
+
+- `LDAP_BIND_USERNAME` está vacío (y `LDAP_BIND_PASSWORD` también), y
+- `LDAP_USER_DN` es una plantilla que contiene `{usuario}`, por ejemplo
+  `uid={usuario},ou=personas,dc=umag,dc=cl`.
+
+El login arma el DN reemplazando `{usuario}` por lo que escribió la persona, entra con su
+clave y, con esa misma conexión, lee su entrada (buscando por `LDAP_USER_ATTRIBUTE`, que
+en este modo debería ser `uid`) para sacar el correo. Requiere que el directorio deje a
+cada persona leer su propia entrada. Solo se aceptan nombres con letras, números, `.`,
+`_`, `@` y `-`: una coma, un `=`, una barra, paréntesis o espacios se rechazan sin
+consultar al servidor, para que nadie pueda alterar el DN. Una clave vacía también se
+rechaza antes de conectar (sería un bind anónimo). En este modo no hay búsqueda por RUT
+ni por varios atributos: se entra solo con el nombre de usuario. **Con cuenta de servicio
+configurada, `LDAP_USER_DN` se ignora** y se usa el «search + bind» de siempre.
 
 Los datos reales del directorio de la UMAG (servidor, DN, cuenta de servicio) **no van
 en este repositorio, que es público**: van solo en `backend/.env.production` del servidor,
@@ -119,6 +138,11 @@ docker compose -f docker-compose.prod.yml exec backend php artisan ldap:probar j
 # 3. ¿Acepta su contraseña? (la pide sin mostrarla)
 docker compose -f docker-compose.prod.yml exec backend php artisan ldap:probar jperez --clave
 ```
+
+En modo directo no hay cuenta de servicio con la que conectar antes: `ldap:probar`
+muestra la plantilla y el DN que arma, y solo con `--clave` entra como la persona y
+revisa su correo y su cuenta en BiblioUMAG (si rechaza una clave correcta, revisar
+`LDAP_USER_DN`).
 
 Cada paso dice qué variable revisar si falla. Por ejemplo, si no encuentra el
 atributo de correo, lista los atributos que sí tiene la entrada. Después se

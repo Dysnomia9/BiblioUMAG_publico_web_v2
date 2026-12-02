@@ -37,6 +37,12 @@ return [
         ],
     ],
 
+    // Modo directo (sin cuenta de servicio): con LDAP_BIND_USERNAME vacío y una plantilla
+    // con {usuario}, como «uid={usuario},ou=personas,dc=umag,dc=cl», la persona entra con
+    // su propio DN (ver LdapDirectorio::modoDirecto). Va afuera de connections.default
+    // por lo mismo que attributes. Con cuenta de servicio configurada se ignora.
+    'user_dn' => env('LDAP_USER_DN') ?: null,
+
     // Con `?:` una variable definida pero vacía (como la deja Docker Compose) también
     // cae a 'mail'. LdapDirectorio los pasa a minúscula.
     'attributes' => [

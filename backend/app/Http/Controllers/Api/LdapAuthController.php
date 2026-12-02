@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\LdapDirectorio;
 use App\Services\LoginUnificadoService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
@@ -13,7 +14,8 @@ use LdapRecord\LdapRecordException;
 
 /**
  * Login LDAP institucional, en el login único (LoginView.vue). El directorio se consulta
- * con LdapDirectorio («search + bind»). Sin LDAP_HOST configurado responde 503 antes de
+ * con LdapDirectorio: «search + bind» con la cuenta de servicio o, sin ella, el modo directo
+ * (la persona entra con su DN armado desde LDAP_USER_DN). Sin LDAP_HOST configurado responde 503 antes de
  * intentar conectar.
  *
  * Solo la clave rechazada de la persona (código LDAP 49) o un usuario que no existe se
@@ -44,32 +46,13 @@ class LdapAuthController extends Controller
             return response()->json(['message' => 'El login institucional (LDAP) todavía no está configurado.'], 503);
         }
 
-        $conexion = $this->directorio->conexion();
         $usuario = trim($data['usuario']);
+        $entrada = $this->directorio->modoDirecto()
+            ? $this->entrarDirecto($usuario, $data['password'])
+            : $this->entrarConServicio($usuario, $data['password']);
 
-        try {
-            $this->directorio->entrarComoServicio($conexion);
-            $entrada = $this->directorio->buscar($conexion, $usuario);
-        } catch (LdapRecordException $e) {
-            Log::error('LDAP: falló la conexión con la cuenta de servicio o la búsqueda. '.LdapDirectorio::detalle($e));
-
-            return response()->json(['message' => self::SIN_SERVIDOR], 503);
-        }
-
-        if (! $entrada) {
-            throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
-        }
-
-        try {
-            $this->directorio->verificarClave($conexion, $entrada, $data['password']);
-        } catch (LdapRecordException $e) {
-            if (LdapDirectorio::esClaveInvalida($e)) {
-                throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
-            }
-
-            Log::error('LDAP: falló la verificación de la clave por un error del servidor. '.LdapDirectorio::detalle($e));
-
-            return response()->json(['message' => self::SIN_SERVIDOR], 503);
+        if ($entrada instanceof JsonResponse) {
+            return $entrada;
         }
 
         $email = $this->directorio->correo($entrada);
@@ -93,5 +76,69 @@ class LdapAuthController extends Controller
         return response()->json(isset($resultado['token'])
             ? ['tipo' => $resultado['tipo'], 'token' => $resultado['token']]
             : $resultado);
+    }
+
+    /**
+     * «Search + bind»: la cuenta de servicio busca a la persona y después se prueba su clave.
+     *
+     * @return array<string, mixed>|JsonResponse
+     */
+    private function entrarConServicio(string $usuario, string $password): array|JsonResponse
+    {
+        $conexion = $this->directorio->conexion();
+
+        try {
+            $this->directorio->entrarComoServicio($conexion);
+            $entrada = $this->directorio->buscar($conexion, $usuario);
+        } catch (LdapRecordException $e) {
+            Log::error('LDAP: falló la conexión con la cuenta de servicio o la búsqueda. '.LdapDirectorio::detalle($e));
+
+            return response()->json(['message' => self::SIN_SERVIDOR], 503);
+        }
+
+        if (! $entrada) {
+            throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+        }
+
+        try {
+            $this->directorio->verificarClave($conexion, $entrada, $password);
+        } catch (LdapRecordException $e) {
+            if (LdapDirectorio::esClaveInvalida($e)) {
+                throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+            }
+
+            Log::error('LDAP: falló la verificación de la clave por un error del servidor. '.LdapDirectorio::detalle($e));
+
+            return response()->json(['message' => self::SIN_SERVIDOR], 503);
+        }
+
+        return $entrada;
+    }
+
+    /**
+     * Modo directo (sin cuenta de servicio): la persona entra con su DN armado desde
+     * LDAP_USER_DN y su clave, y se lee su entrada con esa conexión.
+     *
+     * @return array<string, mixed>|JsonResponse
+     */
+    private function entrarDirecto(string $usuario, string $password): array|JsonResponse
+    {
+        try {
+            $entrada = $this->directorio->entrarComoPersona($this->directorio->conexion(), $usuario, $password);
+        } catch (LdapRecordException $e) {
+            if (LdapDirectorio::esClaveInvalida($e)) {
+                throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+            }
+
+            Log::error('LDAP (modo directo): falló la conexión o la lectura de la entrada. '.LdapDirectorio::detalle($e));
+
+            return response()->json(['message' => self::SIN_SERVIDOR], 503);
+        }
+
+        if (! $entrada) {
+            throw ValidationException::withMessages(['usuario' => [self::NO_COINCIDEN]]);
+        }
+
+        return $entrada;
     }
 }
