@@ -43,10 +43,12 @@ return [
     // por lo mismo que attributes. Con cuenta de servicio configurada se ignora.
     'user_dn' => env('LDAP_USER_DN') ?: null,
 
-    // Con `?:` una variable definida pero vacía (como la deja Docker Compose) también
-    // cae a 'mail'. LdapDirectorio los pasa a minúscula.
+    // Se entra con el nombre de usuario (uid), no con el correo: el correo ('email') solo
+    // se lee para encontrar la cuenta de BiblioUMAG. Con `?:` una variable definida pero
+    // vacía (como la deja Docker Compose) también cae al valor por defecto.
+    // LdapDirectorio los pasa a minúscula.
     'attributes' => [
-        'user' => env('LDAP_USER_ATTRIBUTE') ?: 'mail',
+        'user' => env('LDAP_USER_ATTRIBUTE') ?: 'uid',
         'email' => env('LDAP_EMAIL_ATTRIBUTE') ?: 'mail',
     ],
 

@@ -79,13 +79,12 @@ directorio y reiniciar. Hay que pedirle a **Informática de la UMAG**:
 | Dónde buscar a las personas | `LDAP_BASE_DN` | `dc=umag,dc=cl` (preguntarlo, no adivinarlo) |
 | Cuenta de servicio de solo lectura | `LDAP_BIND_USERNAME` / `LDAP_BIND_PASSWORD` | `biblioteca@umag.cl` o su DN completo |
 | Sin cuenta de servicio: plantilla del DN de cada persona | `LDAP_USER_DN` | `uid={usuario},ou=personas,dc=umag,dc=cl` |
-| Qué escribe la persona en el login (uno o varios, separados por coma) | `LDAP_USER_ATTRIBUTE` | `sAMAccountName` (AD), `uid` (OpenLDAP), `mail` (por defecto), `uid,employeeNumber` |
-| Qué atributo tiene su correo | `LDAP_EMAIL_ATTRIBUTE` | `mail` (por defecto) o `userPrincipalName` |
+| Qué escribe la persona en el login: su nombre de usuario | `LDAP_USER_ATTRIBUTE` | `uid` (por defecto) |
+| Qué atributo tiene su correo (solo para encontrar su cuenta) | `LDAP_EMAIL_ATTRIBUTE` | `mail` (por defecto) |
 
-Los nombres de atributo se pueden escribir con mayúsculas o sin ellas.
-Con varios atributos, la persona puede escribir cualquiera de ellos. Si lo que escribe
-tiene forma de RUT (`8.345.323-6`, `83453236`), también se busca como `8345323-6`, que
-es como suele guardarlo el directorio.
+**Se entra con el usuario, no con el correo.** La persona escribe su nombre de usuario
+institucional (`uid`). El correo de su entrada LDAP no sirve para entrar: solo se lee
+para encontrar su cuenta en BiblioUMAG.
 
 **Sin cuenta de servicio (modo directo).** Si no hay contraseña para una cuenta de
 servicio, se puede entrar directamente como la persona. Se activa cuando se cumplen dos
@@ -96,13 +95,11 @@ condiciones:
   `uid={usuario},ou=personas,dc=umag,dc=cl`.
 
 El login arma el DN reemplazando `{usuario}` por lo que escribió la persona, entra con su
-clave y, con esa misma conexión, lee su entrada (buscando por `LDAP_USER_ATTRIBUTE`, que
-en este modo debería ser `uid`) para sacar el correo. Requiere que el directorio deje a
+clave y, con esa misma conexión, lee su entrada (buscando por `uid`) para sacar el correo. Requiere que el directorio deje a
 cada persona leer su propia entrada. Solo se aceptan nombres con letras, números, `.`,
 `_`, `@` y `-`: una coma, un `=`, una barra, paréntesis o espacios se rechazan sin
 consultar al servidor, para que nadie pueda alterar el DN. Una clave vacía también se
-rechaza antes de conectar (sería un bind anónimo). En este modo no hay búsqueda por RUT
-ni por varios atributos: se entra solo con el nombre de usuario. **Con cuenta de servicio
+rechaza antes de conectar (sería un bind anónimo). **Con cuenta de servicio
 configurada, `LDAP_USER_DN` se ignora** y se usa el «search + bind» de siempre.
 
 Los datos reales del directorio de la UMAG (servidor, DN, cuenta de servicio) **no van

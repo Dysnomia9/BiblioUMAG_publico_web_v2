@@ -207,7 +207,7 @@ class LdapDirectorio
     {
         $nombres = array_filter(array_map('trim', explode(',', (string) config('ldap.attributes.user'))));
 
-        return $nombres ? array_values(array_unique(array_map('strtolower', $nombres))) : ['mail'];
+        return $nombres ? array_values(array_unique(array_map('strtolower', $nombres))) : ['uid'];
     }
 
     /** Para mostrarlos: «uid o employeenumber». */

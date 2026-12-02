@@ -17,7 +17,7 @@ use LdapRecord\LdapRecordException;
 class ProbarLdap extends Command
 {
     protected $signature = 'ldap:probar
-        {usuario? : Lo que la persona escribiría en el login (su correo, RUT o nombre de usuario, según LDAP_USER_ATTRIBUTE)}
+        {usuario? : El nombre de usuario institucional (uid) que la persona escribiría en el login}
         {--clave : Pide además su contraseña (sin mostrarla) y prueba entrar como esa persona}';
 
     protected $description = 'Prueba la configuración del login institucional (LDAP) paso a paso';

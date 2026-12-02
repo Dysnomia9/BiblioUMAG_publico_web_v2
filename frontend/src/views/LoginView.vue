@@ -385,8 +385,8 @@ const destacados = [
                   <input
                     v-model="ldapUsuario"
                     type="text"
-                    placeholder="Usuario institucional o RUT"
-                    aria-label="Usuario institucional o RUT"
+                    placeholder="Usuario institucional"
+                    aria-label="Usuario institucional"
                     class="w-full rounded-lg border border-gray-300 bg-gray-50/50 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                     autocomplete="username"
                   />

@@ -206,13 +206,14 @@ class LdapLoginTest extends TestCase
         $this->entrar()->assertOk()->assertJsonPath('tipo', 'usuario');
     }
 
-    public function test_los_atributos_vacios_vuelven_a_mail(): void
+    /** Vacíos: se entra con el usuario (uid), no con el correo, y el correo se lee de «mail». */
+    public function test_los_atributos_vacios_vuelven_a_uid_y_mail(): void
     {
         config(['ldap.attributes.user' => '', 'ldap.attributes.email' => ' ']);
         Usuario::factory()->create(['email' => 'ana.perez@umag.cl']);
-        $this->servicioEntra()->directorioDevuelve(self::filtro('mail', 'ana.perez@umag.cl'), ['mail' => 'ana.perez@umag.cl'])->claveDeAna('clave-de-ana');
+        $this->servicioEntra()->directorioDevuelve(self::filtro('uid', 'ana'), ['uid' => 'ana', 'mail' => 'ana.perez@umag.cl'])->claveDeAna('clave-de-ana');
 
-        $this->entrar('ana.perez@umag.cl')->assertOk();
+        $this->entrar('ana')->assertOk();
     }
 
     public function test_sin_correo_en_el_directorio_lo_dice(): void
@@ -384,7 +385,7 @@ class LdapLoginTest extends TestCase
 
         $vacias = $leer(['LDAP_PORT' => '', 'LDAP_TLS' => 'false', 'LDAP_USER_ATTRIBUTE' => '', 'LDAP_EMAIL_ATTRIBUTE' => '']);
         Assert::assertSame(389, $vacias['connections']['default']['port']);
-        Assert::assertSame(['user' => 'mail', 'email' => 'mail'], $vacias['attributes']);
+        Assert::assertSame(['user' => 'uid', 'email' => 'mail'], $vacias['attributes']);
 
         $ldaps = $leer(['LDAP_PORT' => '', 'LDAP_TLS' => 'true']);
         Assert::assertSame(636, $ldaps['connections']['default']['port']);
