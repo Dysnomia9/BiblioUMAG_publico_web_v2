@@ -362,7 +362,17 @@ const destacados = [
 
               <template v-else>
                 <form @submit.prevent="ingresarConLdap" class="space-y-4" novalidate>
-                  <p class="text-center text-xs text-gray-500">Entra con el usuario y la contraseña de tu cuenta institucional de la UMAG (SID / LDAP).</p>
+                  <div class="flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+                      <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5" />
+                      </svg>
+                    </span>
+                    <p class="text-left leading-snug">
+                      <span class="block text-sm font-semibold text-indigo-900">Cuenta institucional UMAG (SID)</span>
+                      <span class="block text-xs text-indigo-800">Entra con el mismo usuario y contraseña que usas en SID.</span>
+                    </p>
+                  </div>
                   <div>
                     <label for="ldap-usuario" class="block text-sm font-medium text-gray-700 mb-1.5">Usuario</label>
                     <div class="relative">
