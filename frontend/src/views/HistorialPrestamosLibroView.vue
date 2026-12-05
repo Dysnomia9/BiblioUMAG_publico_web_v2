@@ -17,8 +17,6 @@ import type { Libro, LibroHistorial, LibroHistorialItem, Paginado } from '@/type
 const route = useRoute()
 
 const busqueda = ref('')
-// La lista va de a 30 títulos, con botones de página; los préstamos de un título se
-// piden recién al elegirlo, para no traer el historial de toda la biblioteca de una vez.
 const resultados = ref<LibroHistorialItem[]>([])
 const total = ref(0)
 const pagina = ref(1)

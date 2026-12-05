@@ -19,7 +19,6 @@ function abrirMenuGestion() {
 }
 const auth = useAuthStore()
 
-// Las categorías (notebook, bicicleta…) se administran en Administración → Catálogos.
 const { categorias, cargar: cargarCategorias } = useCategoriasRecurso()
 const categoriasActivas = computed(() => categorias.value.filter((c) => c.activo))
 const filtroCategoria = ref('')
@@ -158,8 +157,6 @@ async function cargar() {
       },
     })
     if (carga !== ultimaCarga) return
-    // Al dar de baja o reactivar el último recurso de una página, volver a una
-    // página existente en vez de dejar el inventario vacío.
     if (data.current_page > data.last_page) {
       pagina.value = data.last_page
       await cargar()
@@ -234,8 +231,6 @@ async function crearEquipos() {
     intentoRegistrar.value = false
     await cargar()
   } catch (e: any) {
-    // Los errores vienen por posición en la lista enviada («recursos.2.codigo_barras»): se marcan en
-    // su fila de la pantalla, sin el «Fila N» del servidor, que no cuenta las filas vacías.
     const porFila: Record<number, Problema> = {}
     const CAMPOS = { codigo_inventario: 'nombre', codigo_barras: 'codigo', tipo: 'tipo' } as const
     for (const [clave, mensajes] of Object.entries<string[]>(e?.response?.data?.errors ?? {})) {
@@ -266,7 +261,6 @@ function pedirCambioActivo(equipo: Equipo) {
   equipoACambiar.value = equipo
 }
 
-/** Un motivo frecuente queda escrito y el cursor al final, por si se quiere agregar el detalle. */
 async function elegirMotivo(motivo: string) {
   motivoBaja.value = motivo
   await nextTick()

@@ -15,10 +15,6 @@ const auth = useAuthStore()
 const usuarioAuth = useUsuarioAuthStore()
 const toast = useToast()
 const anio = new Date().getFullYear()
-
-// Un solo formulario para el personal y los usuarios: correo institucional y contraseña (con
-// el RUT no se entra). El servidor busca de quién es (POST /auth/ingresar) y responde a qué
-// sesión corresponde.
 const identificador = ref('')
 const password = ref('')
 const mostrarPassword = ref(false)
@@ -486,7 +482,8 @@ const destacados = [
               </div>
             </template>
 
-            <p class="mt-5 pt-5 border-t border-gray-100 text-center text-[11px] leading-relaxed text-gray-500">© {{ anio }} Universidad de Magallanes</p>
+            <p class="mt-5 pt-5 border-t border-gray-100 text-center text-[11px] leading-relaxed text-gray-500"
+               title="Desarrollado por Ignacio Contreras Norambuena">© {{ anio }} Universidad de Magallanes</p>
           </div>
         </div>
       </div>

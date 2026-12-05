@@ -17,8 +17,6 @@ const auth = useAuthStore()
 // Ver el listado es de quien ve los listados; cambiar una reserva, del permiso de editarlas.
 const puedeEditar = auth.puede('reservas.editar')
 
-// Pestaña, sala, fechas y búsqueda se resuelven en el servidor y la lista llega de a 50:
-// son todas las reservas de salas de la historia de la biblioteca.
 const reservas = ref<ReservaListado[]>([])
 const conteos = ref<Record<VistaReservas, number>>({ activas: 0, finalizadas: 0, no_show: 0, canceladas: 0, todas: 0 })
 const salas = ref<ListadoReservas['salas']>([])
@@ -30,7 +28,6 @@ const busqueda = ref('')
 const salaId = ref<number | ''>('')
 const desde = ref('')
 const hasta = ref('')
-// Se abre en Todas: la reserva que se busca puede estar en cualquier estado.
 const vista = ref<VistaReservas>('todas')
 const pagina = ref(1)
 

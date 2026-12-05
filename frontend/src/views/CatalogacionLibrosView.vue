@@ -45,8 +45,6 @@ const cargando = ref(true)
 const apiError = ref(false)
 const busqueda = ref('')
 
-// Autores y materias son miles con el catálogo real: los combobox los buscan en el
-// servidor a medida que se escribe, en vez de traer la lista entera.
 async function buscarAutores(texto: string) {
   const { data } = await api.get<Autor[]>('/autores', { params: { q: texto || undefined, con_libros: 1 } })
   return data

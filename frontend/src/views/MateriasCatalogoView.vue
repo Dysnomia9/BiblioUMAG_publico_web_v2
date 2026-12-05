@@ -12,7 +12,6 @@ function abrirMenuGestion() {
 <template>
   <StaffLayout>
     <div class="mx-auto max-w-[88rem]">
-      <!-- La misma caja de título que Catalogar, Listado e Historial; debajo, el mantenedor. -->
       <section class="mb-5 rounded-2xl border border-gray-200 bg-white shadow-md">
         <div class="relative rounded-t-2xl" style="background: linear-gradient(135deg, #2D1B69 0%, #3B28A3 30%, #4338CA 60%, #4F46E5 100%);">
           <FondoEstante />

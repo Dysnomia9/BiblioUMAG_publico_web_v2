@@ -122,9 +122,6 @@ function generarBarcodeDataUrl(codigo: string): string {
   return canvas.toDataURL('image/png')
 }
 
-// Abre una pestaña nueva con las etiquetas ya listas para Ctrl+P — no depende del
-// backend ni escribe nada, es puramente un utilitario de impresión sobre códigos
-// que el staff ya tiene (recién catalogados o para reimprimir una etiqueta perdida).
 const cantidadCodigos = computed(() => codigosTexto.value.split('\n').filter((c) => c.trim()).length)
 
 // La etiqueta de muestra se genera igual que la impresa, con el primer código de la lista.
@@ -205,8 +202,6 @@ function abrirImpresion() {
 </body>
 </html>`)
   ventana.document.close()
-  // El botón se conecta desde acá: la política de seguridad del sitio no deja correr
-  // código escrito dentro de la página (un onclick="...").
   ventana.document.querySelector('.toolbar button')?.addEventListener('click', () => ventana.print())
 }
 </script>

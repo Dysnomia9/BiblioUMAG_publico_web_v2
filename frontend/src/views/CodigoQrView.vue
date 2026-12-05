@@ -30,9 +30,6 @@ async function cargar() {
   try {
     const { data } = await api.get<CodigoAcceso>('/codigo-acceso')
     codigo.value = data
-    // Se baja "cargando" antes de dibujar: el <canvas> solo existe en el DOM
-    // cuando cargando=false, así que si se dibuja antes de este punto el ref
-    // todavía apunta a null y el QR queda en blanco (bug al remontar la vista).
     cargando.value = false
     await pintarQr()
   } catch {
