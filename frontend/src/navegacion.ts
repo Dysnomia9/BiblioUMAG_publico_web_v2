@@ -6,7 +6,7 @@ export type ModuloStaff = {
 }
 
 /**
- * Permiso que exige cada módulo del panel de personal — el mismo que exigen sus
+ * Permiso que exige cada módulo del panel de personal: el mismo que exigen sus
  * endpoints en el backend (routes/api.php). Lo usan la guarda del router, la barra
  * superior, el Menú Gestiones Admin y los atajos de teclado. Las rutas que no
  * aparecen acá (Inicio) las puede abrir todo el personal.

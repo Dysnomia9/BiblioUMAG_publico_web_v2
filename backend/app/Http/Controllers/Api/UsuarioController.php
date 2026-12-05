@@ -25,7 +25,7 @@ class UsuarioController extends Controller
 {
     private const TIPOS = ['estudiante', 'docente', 'funcionario'];
 
-    /** Campos que se pueden escribir desde Administración (el resto —qr_code— no se toca). */
+    /** Campos que se pueden escribir desde Administración (el resto, como qr_code, no se toca). */
     private const CAMPOS = ['rut', 'tipo_documento', 'pais', 'nombre', 'apellido', 'email', 'tipo', 'carrera', 'anio_ingreso', 'sexo', 'unidad', 'cargo', 'activo'];
 
     public function index(Request $request)
@@ -257,7 +257,7 @@ class UsuarioController extends Controller
 
     /**
      * Primer paso de la carga masiva: revisa las filas de la planilla sin escribir
-     * nada y dice qué pasará con cada una — nueva, ya existe (se actualizan sus datos
+     * nada y dice qué pasará con cada una: nueva, ya existe (se actualizan sus datos
      * y queda activa), ya existe y está al día, repetida dentro del mismo archivo (no
      * se carga) o con errores (no se carga).
      */

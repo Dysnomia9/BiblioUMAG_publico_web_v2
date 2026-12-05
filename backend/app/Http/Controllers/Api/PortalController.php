@@ -59,7 +59,7 @@ class PortalController extends Controller
     /**
      * Autoservicio de la Constancia de No Multa (mismo dato que
      * UsuarioController::porRut(), pero acotado al propio usuario autenticado del
-     * portal — no recibe RUT por parámetro para no poder consultar la deuda de otra
+     * portal: no recibe RUT por parámetro para no poder consultar la deuda de otra
      * persona).
      */
     /**
@@ -211,7 +211,7 @@ class PortalController extends Controller
 
     public function catalogo(Request $request)
     {
-        // Obras con al menos un ejemplar en estante (aunque esté prestado ahora mismo — el
+        // Obras con al menos un ejemplar en estante (aunque esté prestado ahora mismo: el
         // usuario puede reservarlo/unirse a la cola desde el portal) y los libros electrónicos
         // con su enlace (856): se buscan igual, se leen en línea y no se reservan.
         $query = Libro::where(fn ($w) => $w
@@ -397,7 +397,7 @@ class PortalController extends Controller
         // deben pertenecer a usuarios ya registrados: no se admiten visitantes externos.
         $data['ruts'] = $this->reservaSalaService->identificadoresDeParticipantes($data['ruts']);
 
-        // Los alumnos solo pueden reservar para el día de hoy — a diferencia del staff
+        // Los alumnos solo pueden reservar para el día de hoy: a diferencia del staff
         // (SalaController::storeReserva), que sí puede reservar con anticipación.
         if ($data['fecha'] !== now()->toDateString()) {
             return response()->json(['message' => 'Solo puedes reservar una sala para el día de hoy'], 422);
@@ -496,7 +496,7 @@ class PortalController extends Controller
     }
 
     /**
-     * Soft delete vía estado — ver SalaController::destroyReserva() para el detalle.
+     * Soft delete vía estado: ver SalaController::destroyReserva() para el detalle.
      * Solo la cancela quien la hizo; un integrante se sale de ella (salirDeReservaSala()).
      */
     public function cancelarReservaSala(Request $request, Reserva $reserva)

@@ -14,7 +14,7 @@ use Throwable;
 /**
  * Login con Google, en el login único (LoginView.vue). Sin GOOGLE_CLIENT_ID configurado (ver
  * .env.example), redirect()/callback() mandan de vuelta al frontend con un error
- * en vez de intentar contactar a Google — así el botón puede mostrarse siempre,
+ * en vez de intentar contactar a Google: así el botón puede mostrarse siempre,
  * sin necesitar un endpoint aparte para consultar "¿está configurado?".
  *
  * La API no tiene sesión, así que Socialite va en modo stateless y el `state` de

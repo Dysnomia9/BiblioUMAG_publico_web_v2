@@ -16,9 +16,9 @@ class EntradaController extends Controller
 {
     /**
      * Dos modos, mutuamente excluyentes:
-     * - Por defecto (sin desde/hasta/q): un día exacto, igual que siempre — incluye
+     * - Por defecto (sin desde/hasta/q): un día exacto, igual que siempre, incluye
      *   personasEnSala (solo tiene sentido para "hoy", no para un rango).
-     * - Si viene desde/hasta y/o q: modo búsqueda — rango de fechas abierto (cualquiera
+     * - Si viene desde/hasta y/o q: modo búsqueda, rango de fechas abierto (cualquiera
      *   de los dos extremos es opcional) y/o texto libre por RUT/nombre, sobre usuarios
      *   registrados y externos/convenio/visita. Pensado para auditoría puntual ("¿cuándo
      *   vino esta persona?"), no para el uso diario de mesón.
@@ -62,7 +62,7 @@ class EntradaController extends Controller
             }
 
             // Tope defensivo: un rango abierto sin más filtro podría devolver años de
-            // historial de una sola vez — 500 alcanza de sobra para revisar resultados
+            // historial de una sola vez: 500 alcanza de sobra para revisar resultados
             // reales sin tener que paginar.
             $entradas = $query->latest('fecha_hora_entrada')->limit(500)->get();
 
@@ -86,7 +86,7 @@ class EntradaController extends Controller
             'entradas' => $entradas,
             // Horizon (el sistema legado) no distingue "quién sigue adentro": cada
             // ingreso se cierra en el mismo instante en que se registra (ver store()).
-            // "Personas en sala" es, en la práctica, el total de ingresos del día — no
+            // "Personas en sala" es, en la práctica, el total de ingresos del día: no
             // un conteo en tiempo real de quién no ha salido.
             'personasEnSala' => $entradas->count(),
             ...$this->resumenDeHoy(),

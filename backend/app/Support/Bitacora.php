@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * Registro absoluto de lo que hace cada persona: cada controlador que cambia algo
  * llama a registrar() con una descripción legible ("Prestó «Cálculo I» (copia 2)") y,
  * si sirve, los datos de antes y después. Quién actuó sale de la sesión (personal o,
- * en el portal, el propio usuario); sin sesión —comandos, datos de prueba— queda
+ * en el portal, el propio usuario); sin sesión (comandos, datos de prueba) queda
  * como "Sistema".
  *
  * La acción se nombra "<módulo>.<verbo>" (prestamos.prestar, multas.anular...): el

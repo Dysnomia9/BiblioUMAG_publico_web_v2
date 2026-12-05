@@ -99,7 +99,7 @@ Route::middleware(['auth:sanctum', 'staff'])->group(function () {
     Route::get('/dias-sin-atencion', [DiaSinAtencionController::class, 'index']);
     Route::get('/libros/{libro}/fasciculos', [FasciculoController::class, 'index'])->whereNumber('libro');
 
-    // Rutas literales de /ejemplares/... van ANTES del wildcard /ejemplares/{codigo} —
+    // Rutas literales de /ejemplares/... van ANTES del wildcard /ejemplares/{codigo}:
     // si no, el wildcard las captura a todas como si fueran un código de barras.
     Route::get('/ejemplares/dadas-de-baja', [EjemplarController::class, 'dadasDeBaja'])->middleware('permiso:libros.estado');
     Route::get('/ejemplares/historial-estado', [EjemplarController::class, 'historialEstado'])->middleware('permiso:historiales.ver');

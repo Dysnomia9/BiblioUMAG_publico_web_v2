@@ -32,7 +32,7 @@ const INSTITUCION = 'UNIVERSIDAD DE MAGALLANES'
 
 const codigosTexto = ref('')
 // Los códigos reales de la biblioteca son numéricos de 14 dígitos (ej. 30000003227565,
-// formato heredado de Horizon) — sin prefijo de letras.
+// formato heredado de Horizon): sin prefijo de letras.
 const rango = reactive({ prefijo: '', desde: 1, cantidad: 10, digitos: 14, formato: 'largo' as 'largo' | 'corto' })
 
 /**

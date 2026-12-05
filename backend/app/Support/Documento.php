@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Identificación de una persona: RUT chileno o, para extranjeros, pasaporte, DNI
  * (argentino u otro país) o cualquier otro documento. El sistema compara siempre el
- * identificador "normalizado" —solo letras y números, en mayúscula—, así que da lo
+ * identificador "normalizado" (solo letras y números, en mayúscula), así que da lo
  * mismo si alguien escribe «12.345.678-5», «12345678-5» o «123456785», o un
  * pasaporte con o sin espacios.
  */
@@ -69,7 +69,7 @@ final class Documento
      *
      * La excepción es cuando la planilla dice que la persona es extranjera (el reporte
      * de matrícula trae la nacionalidad): ahí un RUT viene escrito como tal, con guion
-     * y dígito verificador, y lo demás es su documento — pasaporte si tiene letras, DNI
+     * y dígito verificador, y lo demás es su documento: pasaporte si tiene letras, DNI
      * si son solo números. Así el DNI argentino de 8 dígitos no se rechaza como RUT
      * malo, ni pasa por RUT cuando por casualidad cuadra el dígito verificador.
      */
@@ -146,7 +146,7 @@ final class Documento
         return self::PAIS_POR_NACIONALIDAD[$clave] ?? Texto::nombrePropio(trim((string) $nacionalidad));
     }
 
-    /** «Pasaporte AB123456 (Argentina)» — para mensajes y la bitácora. */
+    /** «Pasaporte AB123456 (Argentina)»: para mensajes y la bitácora. */
     public static function describir(string $identificador, ?string $tipo, ?string $pais = null): string
     {
         if (! $tipo || $tipo === 'rut') {

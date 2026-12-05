@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Regla de negocio compartida entre ReservaLibroController (staff) y
  * PortalReservaLibroController (autoservicio del portal virtual). Opera
- * sobre `Ejemplar` (copia física, identificada por código de barras) — la
+ * sobre `Ejemplar` (copia física, identificada por código de barras): la
  * reserva en sí (`ReservaLibro`) guarda tanto `libro_id` (la obra deseada,
  * siempre presente) como `ejemplar_id` (la copia física asignada, null
  * mientras está 'en_cola': todavía no se le asignó copia).
@@ -47,10 +47,10 @@ class ReservaLibroService
     /**
      * Igual que reservarOEncolar(), pero para el portal virtual: el usuario navega el
      * catálogo por título (obra), no escanea un código de barras de una copia
-     * concreta — no le importa cuál copia física le toque, cualquiera de las de ese
+     * concreta: no le importa cuál copia física le toque, cualquiera de las de ese
      * libro sirve. Se elige una con preferencia por una que esté disponible ahora
      * mismo; si ninguna lo está, se toma cualquiera en estante para unirse a la cola
-     * (la cola ya está compartida entre todas las copias de un mismo libro_id — ver
+     * (la cola ya está compartida entre todas las copias de un mismo libro_id: ver
      * liberarLibro()).
      *
      * @return array{0: ReservaLibro|null, 1: string|null, 2: int}
@@ -149,7 +149,7 @@ class ReservaLibroService
     /**
      * Enriquece las reservas 'en_cola' de la colección con `posicion` (lugar en la
      * fila, 1 = siguiente) y `proxima_fecha_devolucion` (la fecha de devolución más
-     * próxima entre los préstamos activos de copias de ese libro — una estimación de
+     * próxima entre los préstamos activos de copias de ese libro: una estimación de
      * cuándo podría liberarse una copia, no una promesa exacta: no considera cuántas
      * personas hay delante en la fila ni cuántas copias existen, solo la fecha
      * acordada más cercana). Compartido entre ReservaLibroController (staff) y
@@ -200,7 +200,7 @@ class ReservaLibroService
             $actual->update(['estado' => 'cancelado']);
 
             // Si estaba 'en_cola' (nunca llegó a tener copia asignada), cancelar no
-            // afecta la disponibilidad de nadie más — simplemente sale de la fila.
+            // afecta la disponibilidad de nadie más: simplemente sale de la fila.
             if ($liberaEjemplar && $ejemplar) {
                 $this->liberarLibro($ejemplar);
             }
@@ -216,9 +216,8 @@ class ReservaLibroService
     /**
      * Al prestarle a alguien una copia de un título que tenía reservado por otra copia, o
      * cuya lista de espera esperaba, ya se lo lleva: esa reserva queda retirada con la
-     * copia prestada, y la que tenía apartada pasa al siguiente de la fila. Sin esto, la
-     * copia apartada quedaba retenida hasta la fecha límite y la persona no podía reservar
-     * otro libro. Va dentro de la transacción del préstamo, con $prestada ya bloqueada.
+     * copia prestada, y la que tenía apartada pasa al siguiente de la fila. Va
+     * dentro de la transacción del préstamo, con $prestada ya bloqueada.
      * Devuelve cuántas reservas cerró.
      */
     public function cerrarAlPrestarOtraCopia(int $usuarioId, Ejemplar $prestada): int
@@ -275,8 +274,7 @@ class ReservaLibroService
     /**
      * Las reservas listas para retirar cuyo plazo ya pasó (la fecha límite es el último
      * día para retirarla): se cancelan y su copia pasa al siguiente de la lista de
-     * espera, o vuelve a quedar disponible. Sin esto, la copia quedaba apartada para
-     * siempre y la fila no avanzaba. Lo corre cada noche reservas-libro:vencer.
+     * espera, o vuelve a quedar disponible. Lo corre cada noche reservas-libro:vencer.
      *
      * @return Collection<int, ReservaLibro> las que vencieron
      */
@@ -322,7 +320,7 @@ class ReservaLibroService
      * préstamo (PrestamoController::devolver()), al cancelar una reserva
      * 'pendiente' o al volver la copia al estante (EjemplarController). En vez de
      * dejarla simplemente disponible, promueve a la primera persona en la cola de
-     * espera de ese título (FIFO por id) si hay alguien — la copia sigue "no
+     * espera de ese título (FIFO por id) si hay alguien: la copia sigue "no
      * disponible", ahora apartada para esa persona, con una fecha_retiro nueva desde
      * este momento. Devuelve esa reserva, o null si la copia quedó disponible.
      */
@@ -356,7 +354,7 @@ class ReservaLibroService
         $ejemplar->update(['disponible' => false]);
 
         // Sin SMTP configurado (ver .env.example), esto solo queda escrito en
-        // storage/logs/laravel.log — no falla ni intenta salir a la red.
+        // storage/logs/laravel.log: no falla ni intenta salir a la red.
         $siguiente->load(['usuario', 'libro']);
         Notificar::enviar($siguiente->usuario, new ReservaListaParaRetirarNotification($siguiente));
 

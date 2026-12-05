@@ -170,7 +170,7 @@ class PrestamoController extends Controller
     public function store(Request $request)
     {
         // Tanto los libros del catálogo como los recursos de apoyo (audífonos,
-        // notebooks, cargadores, bicicletas… — las categorías de Administración) se
+        // notebooks, cargadores, bicicletas…: las categorías de Administración) se
         // prestan escaneando un código de barras real. Los libros además llevan fecha
         // de préstamo/devolución acordadas en el calendario; los recursos de apoyo se
         // devuelven a las horas_maximas de su categoría (sin plazo si no tiene).
@@ -459,7 +459,7 @@ class PrestamoController extends Controller
         }
 
         // Sin SMTP configurado (ver .env.example), esto solo queda escrito en
-        // storage/logs/laravel.log — no falla ni intenta salir a la red.
+        // storage/logs/laravel.log: no falla ni intenta salir a la red.
         if ($multa) {
             $prestamo->loadMissing('usuario');
             Notificar::enviar($prestamo->usuario, new MultaGeneradaNotification($multa));

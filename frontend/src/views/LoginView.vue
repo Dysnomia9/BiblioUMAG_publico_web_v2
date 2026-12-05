@@ -107,7 +107,7 @@ function cancelarEleccion() {
   pendiente.value = null
 }
 
-// Redirige al backend, que a su vez redirige a Google — GoogleAuthController
+// Redirige al backend, que a su vez redirige a Google: GoogleAuthController
 // responde con un ?error= de vuelta acá mismo si GOOGLE_CLIENT_ID no está
 // configurado todavía, en vez de intentar contactar a Google (ver .env.example).
 function continuarConGoogle() {

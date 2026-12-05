@@ -162,12 +162,12 @@ class EjemplarController extends Controller
     /**
      * Sugiere el próximo código de barras interno secuencial. Los códigos reales de la
      * biblioteca son numéricos de 14 dígitos (ej. 30000003227565, formato heredado de
-     * Horizon) — se busca el mayor código de 14 dígitos existente y se suma 1, contando
+     * Horizon): se busca el mayor código de 14 dígitos existente y se suma 1, contando
      * también los equipos (notebooks, audífonos…), que se escanean igual al prestar: así
      * el sugerido no es de nadie. El staff puede editarlo antes de guardar. Si todavía no
      * hay ningún código de 14 dígitos en la base (instalación nueva, sin códigos reales
      * importados aún), arranca en
-     * '00000000000001' — es solo un punto de partida neutro, no un prefijo institucional
+     * '00000000000001': es solo un punto de partida neutro, no un prefijo institucional
      * real, que nadie confirmó todavía.
      */
     public function siguienteCodigoBarras(Request $request)
@@ -323,8 +323,8 @@ class EjemplarController extends Controller
     }
 
     /**
-     * Ejecuta el cambio masivo: vuelve a aplicar el MISMO filtro server-side (no confía
-     * en una lista de IDs que el cliente pudo haber cacheado stale desde el preview) y
+     * Ejecuta el cambio masivo: vuelve a aplicar el mismo filtro en el servidor (no confía
+     * en una lista de IDs que el cliente pudo haber guardado desde la vista previa) y
      * actualiza cada ejemplar dentro de una transacción, con un lote_id compartido en el
      * historial para poder ver después "qué se cambió junto en esta operación".
      */
@@ -351,7 +351,7 @@ class EjemplarController extends Controller
 
             foreach ($ejemplares as $ejemplar) {
                 // Igual que en el cambio individual: un ejemplar actualmente prestado o
-                // reservado no se puede dar de baja — se excluye del lote en vez de fallar
+                // reservado no se puede dar de baja: se excluye del lote en vez de fallar
                 // la operación completa por uno solo ocupado.
                 if ($data['nuevo_estado'] === 'de_baja' && (! $ejemplar->disponible || $deOtraBiblioteca->contains($ejemplar->id))) {
                     continue;
@@ -564,7 +564,7 @@ class EjemplarController extends Controller
         return $query;
     }
 
-    /** Exige al menos un criterio — sin esto, un cambio masivo sin filtros aplicaría a TODOS los ejemplares del sistema. */
+    /** Exige al menos un criterio: sin esto, un cambio masivo sin filtros aplicaría a TODOS los ejemplares del sistema. */
     private function validarFiltro(Request $request): void
     {
         $tieneFiltro = collect(['ubicacion_id', 'estado_proceso_actual', 'tipo_material_id', 'categoria_id', 'q'])

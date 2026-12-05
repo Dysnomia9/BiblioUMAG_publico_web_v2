@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Búsqueda de libros por texto, hecha para catálogos grandes: en vez de revisar cada
  * título preguntando «¿está en el título, o en algún autor, o en algún código...?»,
- * busca la palabra en cada campo por separado —cada uno con su índice de trigramas
- * (migración 2026_10_03_000003)— y une los ids encontrados. La consulta principal
+ * busca la palabra en cada campo por separado (cada uno con su índice de trigramas,
+ * migración 2026_10_03_000003) y une los ids encontrados. La consulta principal
  * queda con un simple `libros.id IN (...)`.
  */
 final class BusquedaLibros

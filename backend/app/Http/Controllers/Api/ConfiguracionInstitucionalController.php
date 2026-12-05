@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class ConfiguracionInstitucionalController extends Controller
 {
-    /** Todo staff puede leerla — la necesita cualquiera generando la Constancia de No Multa, no solo admin. */
+    /** Todo staff puede leerla: la necesita cualquiera generando la Constancia de No Multa, no solo admin. */
     public function show()
     {
         return response()->json(ConfiguracionInstitucional::actual());

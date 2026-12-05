@@ -151,7 +151,7 @@ class EquipoController extends Controller
             $equipo = Equipo::whereKey($equipo->id)->lockForUpdate()->firstOrFail();
 
             // No se puede dar de baja un recurso actualmente prestado (mismo criterio que
-            // LibroController::cambiarEstado con 'de_baja') — primero debe devolverse.
+            // LibroController::cambiarEstado con 'de_baja'), primero debe devolverse.
             if (! $activo && ! $equipo->disponible) {
                 return response()->json(['message' => 'No se puede dar de baja un recurso que está prestado: primero tiene que devolverse.'], 409);
             }

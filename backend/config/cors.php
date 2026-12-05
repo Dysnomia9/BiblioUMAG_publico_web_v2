@@ -11,7 +11,7 @@ return [
 
     // Solo en desarrollo: permite acceder al frontend desde otro dispositivo en
     // la misma red local (p. ej. un celular por WiFi, ver ESCUCHAR_EN en el
-    // README) usando la IP LAN del host, sin tener que hardcodear esa IP (puede
+    // README) usando la IP LAN del host, sin tener que escribir esa IP a mano (puede
     // cambiar por DHCP). En producción vale únicamente FRONTEND_URL: cualquier
     // equipo de la red no tiene por qué poder llamar a la API desde su navegador.
     'allowed_origins_patterns' => env('APP_ENV') === 'local' ? [

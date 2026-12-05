@@ -109,7 +109,7 @@ class LibroController extends Controller
             $query->where('tipo_material_id', $tipoMaterialId);
         }
 
-        // Estado vive en el ejemplar (copia física), no en la obra — "buscar libros por
+        // Estado vive en el ejemplar (copia física), no en la obra: "buscar libros por
         // estado" devuelve los títulos que tienen al menos una copia en ese estado.
         if ($estadoProceso = $request->query('estado_proceso')) {
             $query->whereHas('ejemplares', function ($q) use ($request, $estadoProceso) {
@@ -125,7 +125,7 @@ class LibroController extends Controller
         }
 
         // Ordenar "por tipo de recurso" es alfabético por el nombre del catálogo, no por
-        // el id de la FK — de ahí el join en vez de un simple orderBy('tipo_material_id').
+        // el id de la FK: de ahí el join en vez de un simple orderBy('tipo_material_id').
         // Los títulos, de la A a la Z con los que empiezan con un número o un signo al final.
         // Autor y materia: los del primero de cada libro (el principal / la primera materia).
         // Dewey: como texto, que deja «025.3» antes de «100» y junta la misma clase.

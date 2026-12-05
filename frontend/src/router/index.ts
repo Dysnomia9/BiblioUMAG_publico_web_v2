@@ -101,7 +101,7 @@ router.beforeEach(async (to) => {
       return alLogin(to)
     }
     // El token existe en localStorage, pero eso no garantiza que el backend
-    // lo siga reconociendo (pudo vencer o haberse revocado) — se confirma
+    // lo siga reconociendo (pudo vencer o haberse revocado): se confirma
     // contra la API antes de dejar pasar a una ruta protegida del portal.
     const sesionValida = await usuarioAuth.validar()
     if (!sesionValida) {

@@ -72,7 +72,7 @@ class Usuario extends Authenticatable
         return Documento::normalizar($identificador) === '' ? null : static::porIdentificador($identificador)->first();
     }
 
-    /** «Valentina Soto (RUT 11.111.111-1)» — así aparece la persona en la bitácora. */
+    /** «Valentina Soto (RUT 11.111.111-1)»: así aparece la persona en la bitácora. */
     public function descripcion(): string
     {
         return trim("{$this->nombre} {$this->apellido}").' ('.Documento::describir($this->rut, $this->tipo_documento, $this->pais).')';

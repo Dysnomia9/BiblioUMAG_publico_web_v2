@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** Catálogo de ubicaciones físicas de los ejemplares — solo admin puede crearlas, renombrarlas y eliminarlas (Administración), a diferencia de autores/categorías/carreras que cualquier staff puede crear al vuelo desde catalogación. */
+/** Catálogo de ubicaciones físicas de los ejemplares: solo admin puede crearlas, renombrarlas y eliminarlas (Administración), a diferencia de autores/categorías/carreras que cualquier staff puede crear al vuelo desde catalogación. */
 class UbicacionController extends Controller
 {
     public function index(Request $request)

@@ -932,7 +932,7 @@ function copiaGuardada(actualizada: Ejemplar) {
               </div>
             </div>
           </div>
-          <!-- Sin esto, mientras llega la primera página la tabla quedaba en blanco y parecía vacía -->
+          <!-- Mientras llega la primera página, para que la tabla no parezca vacía -->
           <p v-if="cargando && !filas.length" class="flex items-center justify-center gap-2 px-6 py-10 text-sm text-gray-500" role="status">
             <svg class="h-4 w-4 animate-spin text-indigo-500" fill="none" viewBox="0 0 24 24" aria-hidden="true">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />

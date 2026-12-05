@@ -26,7 +26,7 @@ export const useUsuarioAuthStore = defineStore('usuarioAuth', () => {
     }
   }
 
-  /** Ver auth.ts (staff) — misma lógica para la sesión del portal. */
+  /** Ver auth.ts (staff): misma lógica para la sesión del portal. */
   async function validar(): Promise<boolean> {
     if (!token.value) return false
     if (validated.value) return true
@@ -38,9 +38,8 @@ export const useUsuarioAuthStore = defineStore('usuarioAuth', () => {
       return true
     } catch (e: any) {
       if (e?.response?.status === 401) {
-        // Ver auth.ts (staff) — sin esto, el guard del router hace ping-pong
-        // infinito entre el login y portal-home porque el token stale nunca
-        // se borra, disparando un GET /auth/usuario/me en cada vuelta.
+        // Igual que en auth.ts: si el token vencido no se borra, el router
+        // rebota sin fin entre el login y el inicio del portal.
         token.value = null
         usuario.value = null
         validated.value = false

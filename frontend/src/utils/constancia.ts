@@ -10,7 +10,7 @@ const DOCUMENTO_EN_TEXTO = { rut: 'RUT', pasaporte: 'pasaporte', dni: 'DNI', otr
 
 /**
  * Dibuja un párrafo con estilos mixtos (negrita/subrayado por tramo) y salto de línea
- * automático — jsPDF no soporta texto enriquecido dentro de un mismo doc.text() ni
+ * automático: jsPDF no soporta texto enriquecido dentro de un mismo doc.text() ni
  * tiene un estilo de fuente "underline", así que se posiciona token por token a mano
  * (preservando los espacios de cada segmento.texto) y el subrayado de un segmento se
  * dibuja como una sola línea continua de su inicio a su fin, no una por palabra.
@@ -40,7 +40,7 @@ function dibujarParrafoConEstilos(doc: jsPDF, segmentos: Segmento[], x: number, 
     }
 
     // Si el segmento saltó de línea, no se dibuja el subrayado (caso borde poco
-    // probable con nombres/RUT cortos) — evita una línea diagonal sin sentido.
+    // probable con nombres/RUT cortos): evita una línea diagonal sin sentido.
     if (segmento.subrayado && inicioY === cursorY) {
       doc.setDrawColor(0, 0, 0)
       doc.setLineWidth(0.25)
@@ -59,7 +59,7 @@ function medirAnchoSegmentos(doc: jsPDF, segmentos: Segmento[]): number {
   }, 0)
 }
 
-/** Trae un asset importado por Vite (URL) y lo convierte a data URI base64 — lo que jsPDF necesita para addImage(). */
+/** Trae un asset importado por Vite (URL) y lo convierte a data URI base64: lo que jsPDF necesita para addImage(). */
 function cargarImagenComoBase64(url: string): Promise<string> {
   return fetch(url)
     .then((respuesta) => respuesta.blob())
@@ -148,7 +148,7 @@ export async function generarConstanciaNoMulta(usuario: Usuario, configuracion: 
   const xFecha = anchoPagina - margen - medirAnchoSegmentos(doc, segmentosFecha)
   dibujarParrafoConEstilos(doc, segmentosFecha, xFecha, 150, anchoParrafo)
 
-  // Sello institucional, centrado justo encima de la línea de firma — el alto se
+  // Sello institucional, centrado justo encima de la línea de firma: el alto se
   // deriva de las proporciones reales de la imagen (getImageProperties), no de un
   // valor fijo, para no depender de las dimensiones exactas del PNG.
   const yLineaFirma = 190
@@ -156,7 +156,7 @@ export async function generarConstanciaNoMulta(usuario: Usuario, configuracion: 
   const propiedadesSello = doc.getImageProperties(selloBase64)
   const selloAncho = 26
   const selloAlto = selloAncho * (propiedadesSello.height / propiedadesSello.width)
-  // Comprimido (sin pérdida): sin esto el sello quedaba crudo y la constancia pesaba 1 MB.
+  // Comprimido sin pérdida, para que la constancia no pese 1 MB.
   doc.addImage(selloBase64, 'PNG', anchoPagina / 2 - selloAncho / 2, yLineaFirma - selloAlto - 4, selloAncho, selloAlto, 'sello', 'FAST')
 
   doc.line(margen + 40, yLineaFirma, anchoPagina - margen - 40, yLineaFirma)

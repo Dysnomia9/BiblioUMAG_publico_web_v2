@@ -28,7 +28,7 @@ import type { ActividadReserva, AsistenciaSala, AtrasoDevolucion, IntegrantesRes
 const toast = useToast()
 const auth = useAuthStore()
 // Agendar en un horario ya pasado (ej. registrar algo que se atendió sin pasar por
-// el sistema) requiere el permiso 'salas.hora_pasada' — el resto del personal sigue
+// el sistema) requiere el permiso 'salas.hora_pasada': el resto del personal sigue
 // restringido a "desde ahora en adelante". El backend re-valida esto igual (ver
 // ReservaSalaService::validarTramo()); esto solo evita ofrecer una opción que el
 // servidor rechazaría.
@@ -80,7 +80,7 @@ watch(page, (n) => {
   }
 })
 
-// Ventana de atención y reglas del día — vienen del backend (config/salas.php), nunca hardcodeadas acá.
+// Horario de atención y reglas del día: vienen del backend (config/salas.php).
 const apertura = ref('08:00')
 const cierre = ref('21:00')
 const granularidad = ref(30)
@@ -341,7 +341,7 @@ const filteredSalas = computed(() => {
 // Una página por pestaña del mesón (Piso 1, Piso 2, HCM, Administración…), que se crean,
 // ordenan y llenan en Administración › Salas (tabla pestanas_salas). Las apartadas (como
 // Administración) van al final y separadas de las demás. Una sala sin pestaña va en «Otras»,
-// que solo aparece si tiene alguna. Antes eran fijas: un piso por cada piso del plano.
+// que solo aparece si tiene alguna.
 const paginas = computed(() => {
   const ids = new Set(pestanas.value.map((p) => p.id))
   const pagina = (p: PestanaSala) => ({ titulo: p.nombre, apartada: p.apartada, salas: salas.value.filter((s) => s.pestana_id === p.id) })
@@ -411,7 +411,7 @@ const pctPasado = computed(() => {
 const pctTrasCierre = computed(() => (pctPasado.value >= 100 ? 0 : 100 - pctDesdeCierre.value))
 const textoDiaCerrado = computed(() => `La biblioteca no atiende los ${diaEnPlural(new Date(`${selectedDate.value}T12:00:00`))}: ese día no se reservan salas.`)
 
-/** Minutos libres en `sala` desde `desdeMin` (calculado en el cliente con los mismos datos que ya trae la vista, sin ida y vuelta al servidor — el backend vuelve a validar todo al confirmar). */
+/** Minutos libres en `sala` desde `desdeMin` (calculado en el cliente con los mismos datos que ya trae la vista, sin ida y vuelta al servidor: el backend vuelve a validar todo al confirmar). */
 function disponibilidadDesde(sala: Sala, desdeMin: number): number {
   if (!atiende(desdeMin)) return 0
 
@@ -770,7 +770,7 @@ function labelTramo(inicio: string, fin: string): string {
   return `${inicio} – ${fin}`
 }
 
-/** Color del bloque en la línea de tiempo según su estado — más informativo que un solo rojo parejo para "ocupado". */
+/** Color del bloque en la línea de tiempo según su estado. */
 function tramoClases(tramo: TramoReserva): string {
   if (tramo.hora_devolucion_real) return 'bg-gray-100 border-gray-300 text-gray-500'
   if (tramo.hora_prestamo_real) return 'bg-red-100 border-red-300 text-red-700'
@@ -927,7 +927,7 @@ async function confirmarReserva(permitirSolape = false) {
       nombre_actividad: porActividad ? nombreActividad.value.trim() : null,
       descripcion_actividad: porActividad ? descripcionActividad.value.trim() || null : null,
       ...(porActividad ? {} : { ruts: rutsReserva.value }),
-      // Desde ahora, el servidor pone el inicio con su propia hora, y el término también si se
+      // Reserva inmediata: el servidor pone el inicio con su propia hora, y el término también si se
       // eligió una duración (con una hora de término escrita, es esa).
       ...(modalEsAhora.value ? { inmediata: true, ...(terminoAMano.value ? {} : { duracion: modalDuracion.value }) } : {}),
       ...(permitirSolape ? { permitir_solape: true } : {}),

@@ -86,7 +86,7 @@ class Reserva extends Model
 
     /**
      * Plazo máximo para que el grupo se presente a confirmar la reserva: los minutos
-     * que le tocaron (ver booted()) desde que comienza el tramo reservado — salvo que la reserva se haya creado
+     * que le tocaron (ver booted()) desde que comienza el tramo reservado, salvo que la reserva se haya creado
      * DESPUÉS de que el tramo ya empezó (ej. "Reservar ahora" a las 15:40 dentro de un
      * tramo 15:00-17:00 no debería pasar, pero por seguridad se toma el máximo entre
      * ambos), en cuyo caso el plazo corre desde el momento de la reserva, no desde el
@@ -128,7 +128,7 @@ class Reserva extends Model
         return Carbon::parse($this->hora_inicio)->diffInMinutes(Carbon::parse($this->hora_fin));
     }
 
-    /** «Logia 3, 02/10/2026 de 10:00 a 12:00» — así aparece la reserva en la bitácora. */
+    /** «Logia 3, 02/10/2026 de 10:00 a 12:00», así aparece la reserva en la bitácora. */
     public function descripcion(): string
     {
         $this->loadMissing('sala:id,nombre,solo_administracion');

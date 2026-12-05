@@ -1,20 +1,13 @@
 <?php
 
 /**
- * Config de directorytree/ldaprecord-laravel para el login institucional (LDAP/AD
- * de la UMAG) desde el login (LoginView.vue) — ver LdapAuthController. Sin LDAP_HOST
- * configurado, el controller rechaza limpio antes de intentar conectar (ver
- * .env.example) — por eso 'hosts' cae a un array vacío por default, a diferencia
- * del stub del paquete que trae '127.0.0.1' hardcodeado (con eso, el chequeo de
- * "no configurado" nunca detectaría el caso sin configurar).
+ * Configuración de LdapRecord para el login institucional (ver LdapAuthController).
+ * Sin LDAP_HOST el controller rechaza el ingreso antes de intentar conectar; por eso
+ * 'hosts' queda vacío por defecto y no con el '127.0.0.1' que trae el paquete.
  *
- * attributes.user/attributes.email son propios (no del paquete) y a propósito NO
- * viven dentro de connections.default — LdapRecord valida esa sub-key contra un
- * esquema fijo y rechaza cualquier clave que no reconozca ("Option X does not
- * exist"), así que cualquier dato propio de LdapAuthController tiene que ir afuera.
- * No sabemos todavía el esquema real del directorio de la UMAG (podría ser Active
- * Directory con sAMAccountName, OpenLDAP con uid, etc.) — cuando se tengan los
- * datos reales, alcanza con ajustar esas dos variables de entorno, sin tocar código.
+ * attributes.user y attributes.email son propios y van fuera de connections.default,
+ * porque LdapRecord rechaza ahí cualquier clave que no conozca. Si el directorio usa
+ * otro esquema (sAMAccountName, uid, etc.), basta con cambiar esas variables de entorno.
  */
 return [
     'default' => env('LDAP_CONNECTION', 'default'),

@@ -269,7 +269,7 @@ class SalaController extends Controller
 
         $inmediata = $data['inmediata'] ?? false;
         // Agendar en una hora que ya pasó hoy (ej. registrar algo que se atendió sin
-        // pasar por el sistema en su momento) requiere un permiso aparte — el resto del
+        // pasar por el sistema en su momento) requiere un permiso aparte: el resto del
         // personal sigue restringido a "desde ahora en adelante", igual que el portal.
         $permitirHoraPasada = $request->user()->puede('salas.hora_pasada');
         // Más que el máximo del portal (ej. la Sala de Postgrado todo el día) también es un permiso aparte.
@@ -792,7 +792,7 @@ class SalaController extends Controller
 
     /**
      * Cancela la reserva sin borrar la fila (soft delete vía estado, no
-     * DB::delete()) — así queda historial de qué se canceló y cuándo, en vez de
+     * DB::delete()), así queda historial de qué se canceló y cuándo, en vez de
      * desaparecer sin dejar rastro. El resto del sistema (existeSolapamiento(),
      * vistaDelDia(), etc.) ya excluye 'cancelada' de todo lo que importa: no
      * bloquea el tramo, no cuenta para la cuota diaria, no aparece en la línea de
@@ -819,7 +819,7 @@ class SalaController extends Controller
     }
 
     /**
-     * Confirmación manual de devolución de llave desde el detalle de la reserva — a
+     * Confirmación manual de devolución de llave desde el detalle de la reserva: a
      * diferencia de destroyReserva(), no borra la reserva: deja registrado quién y cuándo se
      * devolvió, igual que llavePorCodigo() con el código de la sala.
      */
@@ -907,7 +907,7 @@ class SalaController extends Controller
     }
 
     /**
-     * Confirmación manual de llegada desde el detalle de la reserva — sirve para cualquier
+     * Confirmación manual de llegada desde el detalle de la reserva: sirve para cualquier
      * sala. Es el "menú de confirmación": el staff ve el listado de reservas del día
      * y marca aquí quién sí se presentó dentro del plazo.
      *

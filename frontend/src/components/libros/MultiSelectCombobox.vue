@@ -5,7 +5,7 @@ import { contieneCadaPalabra, sinTildes } from '@/utils/texto'
 /**
  * Selector múltiple con autocompletado: escribe para filtrar el catálogo existente,
  * o presiona Enter con un texto que no matchea nada para agregarlo como valor nuevo
- * (el backend hace firstOrCreate por nombre — ver LibroController). Lo elegido queda
+ * (el backend hace firstOrCreate por nombre: ver LibroController). Lo elegido queda
  * como fichas dentro del mismo recuadro; Retroceso con el campo vacío quita la última.
  *
  * El catálogo llega en `opciones` si es corto (carreras), o se pide al servidor con

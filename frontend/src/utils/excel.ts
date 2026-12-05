@@ -34,7 +34,7 @@ function nombreHojaUnico(titulo: string, usados: Set<string>): string {
   return candidato
 }
 
-/** Genera un libro .xlsx con diseño (título, encabezado y filas con color) — una hoja por sección. */
+/** Genera un libro .xlsx con diseño (título, encabezado y filas con color): una hoja por sección. */
 export async function descargarExcel(nombreArchivo: string, secciones: SeccionExcel[]) {
   const { default: Excel } = await import('exceljs')
   const workbook = new Excel.Workbook()

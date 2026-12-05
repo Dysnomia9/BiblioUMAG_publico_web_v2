@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
-/** Cuentas del personal (tabla staff) — solo para quien tiene 'personal.gestionar'. */
+/** Cuentas del personal (tabla staff): solo para quien tiene 'personal.gestionar'. */
 class PersonalController extends Controller
 {
     /** Cifrar cada contraseña toma unos 0,3 segundos: con este tope la respuesta no pasa de 15. */

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Toda lectura/escritura de multas pasa por App\Services\MultaService — cuando
+ * Toda lectura/escritura de multas pasa por App\Services\MultaService: cuando
  * llegue el registro institucional de multas, ahí es donde se adapta (o se
  * importan sus filas con origen = 'importada' y su id en referencia_externa).
  */

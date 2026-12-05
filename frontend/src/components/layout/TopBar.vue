@@ -111,7 +111,7 @@ const secciones = computed(() =>
 )
 const adminActive = computed(() => SECCIONES.some((s) => s.tarjetas.some((t) => t.name === route.name)))
 
-// El menú de gestión se muestra a pantalla completa (no un dropdown chico) —
+// El menú de gestión se muestra a pantalla completa: mientras está abierto
 // se bloquea el scroll del body mientras está abierto y se puede cerrar con Esc,
 // con el botón de cerrar, o navegando a un módulo.
 const menuGestionAbierto = ref(false)

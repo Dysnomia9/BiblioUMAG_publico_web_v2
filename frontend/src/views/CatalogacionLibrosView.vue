@@ -1179,7 +1179,7 @@ async function cargarCatalogos() {
       if (sinCambiosInterbibliotecarios) fotoRecepcion.value = estadoRecepcion()
     }
   } catch {
-    // Los combobox simplemente no ofrecen sugerencias — no bloquea catalogar.
+    // Los combobox simplemente no ofrecen sugerencias: no bloquea catalogar.
   }
 }
 

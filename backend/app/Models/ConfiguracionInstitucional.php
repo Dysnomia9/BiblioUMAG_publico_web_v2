@@ -23,7 +23,7 @@ class ConfiguracionInstitucional extends Model
         ];
     }
 
-    /** Siempre hay exactamente una fila (id=1, sembrada por la migración) — mismo patrón que CodigoAcceso::vigente(). */
+    /** Siempre hay exactamente una fila (id=1, sembrada por la migración): mismo patrón que CodigoAcceso::vigente(). */
     public static function actual(): self
     {
         return static::firstOrFail();

@@ -16,7 +16,7 @@ class RegistroAbsolutoController extends Controller
     /**
      * Registro unificado de "operaciones que alguien solicitó": préstamos (libros y
      * equipos), reservas de sala, reservas de libro y entradas. Cada tabla tiene su
-     * propia forma — acá se normaliza cada una a una fila común (fecha_hora, usuario,
+     * propia forma: acá se normaliza cada una a una fila común (fecha_hora, usuario,
      * detalle, estado, atendido_por) con un UNION ALL, y la base ordena por fecha y
      * entrega solo la página pedida: con años de historial no se trae todo de una vez.
      *
@@ -159,8 +159,8 @@ class RegistroAbsolutoController extends Controller
 
         $sueltas = $this->baseReservasSala($desde, $hasta, $busqueda)
             ->whereNull('r.serie')
-            // prestado_por_staff_id es la fuente de verdad (FK real, desde 2026-08-17); el
-            // texto prestado_por cubre reservas anteriores a esa migración.
+            // Se usa prestado_por_staff_id; el texto prestado_por queda para las reservas
+            // anteriores a esa columna.
             ->leftJoin('staff as s', 's.id', '=', 'r.prestado_por_staff_id')
             ->selectRaw("'reserva_sala' AS tipo")
             ->selectRaw("COALESCE(CAST(r.created_at AS CHAR(19)), CONCAT(CAST(r.fecha AS CHAR(10)), ' ', CAST(r.hora_inicio AS CHAR(8)))) AS fecha_hora")

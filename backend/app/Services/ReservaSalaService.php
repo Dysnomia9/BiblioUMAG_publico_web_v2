@@ -74,7 +74,7 @@ class ReservaSalaService
 
     /**
      * Confirma manualmente (desde el detalle de la reserva) que la llave de una sala fue
-     * devuelta — equivalente a la segunda mitad de llavePorCodigo(), pero identificando la
+     * devuelta: equivalente a la segunda mitad de llavePorCodigo(), pero identificando la
      * reserva directamente por id en vez de por el código de la sala + bloque horario vigente. A diferencia de cancelar (que elimina la
      * reserva), esto conserva el registro con quién y cuándo se devolvió la llave.
      */
@@ -252,7 +252,7 @@ class ReservaSalaService
     /**
      * Valida el tramo horario (ventana de atención, duración, granularidad) y, si
      * $inmediata es true, sobrescribe `hora_inicio` en $data con la hora real del
-     * servidor — para que la hora de una reserva "desde ahora" la fije el backend, no el
+     * servidor, para que la hora de una reserva "desde ahora" la fije el backend, no el
      * navegador del usuario. Con `duracion` (minutos), el término también se calcula desde
      * esa hora: si el reloj del navegador va un minuto corrido, una reserva de 30 minutos no
      * queda de 29. Una reserva desde ahora no se ajusta a la grilla de 30 minutos: el grupo
@@ -307,7 +307,7 @@ class ReservaSalaService
 
         // Fuera de 'inmediata' (que siempre usa la hora real del servidor, nunca
         // queda en el pasado), por defecto no se puede agendar una hora que ya pasó
-        // hoy — salvo que el caller pase $permitirHoraPasada=true (solo el staff con
+        // hoy, salvo que el caller pase $permitirHoraPasada=true (solo el staff con
         // rol admin, ver SalaController::storeReserva()). El portal nunca pasa esto
         // en true: un usuario del portal jamás puede agendar en el pasado.
         if (! $inmediata && ! $permitirHoraPasada && ! $inicioSinCambios && $data['fecha'] === now()->toDateString() && $horaInicio->format('H:i') < now()->format('H:i')) {
@@ -353,14 +353,8 @@ class ReservaSalaService
     }
 
     /**
-     * Solo 'activa'/'finalizada' bloquean un tramo nuevo — 'no_show' y 'cancelada'
-     * (ambas terminales, la sala nunca se usó o se liberó a propósito) no cuentan.
-     * Antes esta query no filtraba por estado en absoluto y dependía de que
-     * liberarSiVencida() recién convirtiera una 'activa' vencida a 'no_show' EN ESE
-     * MISMO request — una fila ya 'no_show' de un request anterior seguía bloqueando
-     * para siempre. Con 'cancelada' persistiendo la fila (soft delete, ver
-     * SalaController::destroyReserva()) ese mismo bug habría bloqueado cualquier
-     * tramo recién cancelado — de ahí el filtro explícito.
+     * Solo las reservas activas o finalizadas ocupan el horario: 'no_show' y 'cancelada'
+     * lo dejan libre.
      */
     public function existeSolapamiento(int $salaId, string $fecha, string $horaInicio, string $horaFin, ?int $ignorarReservaId = null): bool
     {
@@ -386,13 +380,10 @@ class ReservaSalaService
 
     /**
      * Revisa y guarda una reserva nueva o cambiada con la sala y los integrantes
-     * bloqueados (SELECT ... FOR UPDATE), en una sola transacción. Sin esto, dos
-     * reservas que llegaban al mismo tiempo para la misma sala, o con una misma persona,
-     * pasaban las dos las revisiones (choque de horario, reserva pendiente única, cuota
-     * diaria) antes de que la otra se guardara. Una restricción de exclusión de
-     * PostgreSQL cubriría solo el choque en la sala, no las reglas por persona. Ahora la
-     * segunda espera a que termine la primera y, como en PostgreSQL cada consulta ve lo
-     * último confirmado, sus revisiones ya incluyen la reserva de la otra.
+     * bloqueados (SELECT ... FOR UPDATE), en una sola transacción. Así, si llegan
+     * dos reservas a la vez para la misma sala o persona, la segunda espera a la primera
+     * y sus revisiones (choque de horario, reserva pendiente única, cuota diaria) ya la
+     * ven guardada.
      *
      * Los bloqueos van antes que las revisiones, y siempre la sala primero y los
      * usuarios por id, para que dos reservas no queden esperándose entre sí.
@@ -417,9 +408,7 @@ class ReservaSalaService
 
     /**
      * Cuota diaria de minutos por participante (config('salas.cuota_diaria'), 240 por
-     * defecto — reemplaza la vieja regla de "máximo 2 bloques adyacentes en la misma
-     * sala": con duración libre, adyacencia/misma-sala dejan de tener sentido, lo que
-     * importa es el total de minutos reservados ese día, en cualquier sala. Cuentan las
+     * defecto): el total de minutos reservados ese día, en cualquier sala. Cuentan las
      * reservas 'activa' y 'finalizada'; 'no_show' no consume cuota. Devuelve
      * `[rut, minutosYaUsados]` del primer participante que excedería la cuota al sumar
      * la reserva solicitada, o null si todos caben.
@@ -465,7 +454,7 @@ class ReservaSalaService
     }
 
     /**
-     * Arma el mensaje 409 para participanteExcedeCuotaDiaria() — en 2ª persona
+     * Arma el mensaje 409 para participanteExcedeCuotaDiaria(): en 2ª persona
      * ("Ya tienes...") si el RUT que excedió la cuota es el del propio usuario
      * autenticado (portal), o en 3ª persona ("El RUT X ya tiene...") en cualquier
      * otro caso (staff reservando para un grupo). Mismo criterio que el mensaje de
@@ -539,7 +528,7 @@ class ReservaSalaService
 
     /**
      * Minutos libres en la sala desde $desde (formato H:i o H:i:s) ese día, acotados
-     * por el cierre de ese día y por duracion_maxima — usado para "Reservar ahora" y para
+     * por el cierre de ese día y por duracion_maxima: usado para "Reservar ahora" y para
      * avisar en el frontend cuánto tiempo real queda disponible antes de que choque con
      * la siguiente reserva. Devuelve 0 si la sala está ocupada justo en ese instante o si
      * a esa hora la biblioteca no atiende.
@@ -733,8 +722,7 @@ class ReservaSalaService
     /**
      * Convierte lo escrito en cada casilla de integrante (RUT, pasaporte o DNI, con o
      * sin puntos y guion) en el identificador guardado de cada usuario. Los errores
-     * van por casilla ("ruts.2"), igual que daba antes la regla 'exists:usuarios,rut',
-     * para que el formulario marque en rojo la que corresponde. Solo se admiten
+     * van por casilla ("ruts.2"), para que el formulario marque en rojo la que corresponde. Solo se admiten
      * usuarios registrados: los visitantes externos no reservan salas.
      *
      * @param  array<int|string, string>  $valores

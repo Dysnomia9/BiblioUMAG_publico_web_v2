@@ -40,7 +40,7 @@ class PortalReservaLibroController extends Controller
     /**
      * Lo que el portal muestra antes de confirmar una reserva: hasta qué día tendría
      * para retirar el libro si lo reserva ahora, y cuántas reservas activas (por
-     * retirar o en espera) puede tener a la vez — así el aviso coincide con lo que
+     * retirar o en espera) puede tener a la vez: así el aviso coincide con lo que
      * store() va a aplicar. "bloqueo"
      * trae el motivo si tiene multas pendientes o libros vencidos, para apagar el botón de reservar.
      */
@@ -74,7 +74,7 @@ class PortalReservaLibroController extends Controller
         }
 
         // A diferencia del staff (que escanea el código de barras de una copia
-        // concreta), el usuario del portal navega el catálogo por título — no le
+        // concreta), el usuario del portal navega el catálogo por título: no le
         // importa cuál copia física le toque (ver ReservaLibroService::reservarOEncolarPorLibro()).
         // Tampoco elige fechas, se calculan automáticamente.
         [$reserva, $error, $status] = $this->reservaLibroService->reservarOEncolarPorLibro(
@@ -112,7 +112,7 @@ class PortalReservaLibroController extends Controller
                 : 'Esta reserva ya estaba cancelada.'], 409);
         }
 
-        // Desde ahora espera unos minutos antes de pedir otro libro (config/reservas_libro.php).
+        // Tras cancelar, espera unos minutos antes de pedir otro libro (config/reservas_libro.php).
         $minutos = (int) config('reservas_libro.espera_tras_cancelar');
         if ($minutos > 0) {
             $hasta = now()->addMinutes($minutos);

@@ -19,7 +19,7 @@ class CatalogacionService
         return array_intersect_key($data, array_flip(Libro::CAMPOS_BIBLIOGRAFICOS));
     }
 
-    /** Sincroniza autores/categorías/carreras por nombre — crea el catálogo si no existe todavía (combobox "escribe y crea" del frontend). */
+    /** Sincroniza autores/categorías/carreras por nombre: crea el catálogo si no existe todavía (combobox "escribe y crea" del frontend). */
     public function sincronizarPivotes(Libro $libro, array $data): void
     {
         if (array_key_exists('autores', $data)) {

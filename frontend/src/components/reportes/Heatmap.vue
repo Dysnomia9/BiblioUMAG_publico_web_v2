@@ -6,9 +6,8 @@ import type { HoraPorSala } from '@/types'
 const props = defineProps<{ data: HoraPorSala[] }>()
 const { oscuro } = useTema()
 
-// Rampa secuencial de un solo tono (magnitud) — paso 0 "recede" al plano de fondo
-// para valor cero, pasos 1-7 de menor a mayor intensidad. En modo oscuro la intensidad
-// es brillo: de un azul apagado a uno claro.
+// Escala de un solo tono: el paso 0 (valor cero) se confunde con el fondo y los pasos
+// 1-7 van de menos a más intenso. En modo oscuro va de un azul apagado a uno claro.
 const RAMPA_CLARA = ['#f4f2ec', '#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b']
 const RAMPA_OSCURA = ['#232942', '#1d3051', '#1e3d69', '#1f4b83', '#205a9e', '#236ab9', '#2a7bd2', '#3a8de6']
 const RAMPA = computed(() => (oscuro.value ? RAMPA_OSCURA : RAMPA_CLARA))

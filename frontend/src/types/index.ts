@@ -266,7 +266,7 @@ export type EstadoLibroPersonalizado = {
   activo: boolean
 }
 
-/** Copia física de un `Libro` — cada una con su propio código de barras y estado. */
+/** Copia física de un `Libro`: cada una con su propio código de barras y estado. */
 export type Ejemplar = {
   id: number
   libro_id: number
@@ -308,7 +308,7 @@ export type Ejemplar = {
   libro?: Libro
 }
 
-/** Registro bibliográfico (la "obra") — puede tener una o varias copias físicas (`Ejemplar`). */
+/** Registro bibliográfico (la "obra"): puede tener una o varias copias físicas (`Ejemplar`). */
 export type Libro = {
   id: number
   /** N.º de ficha: único, lo pone el sistema (las de Horizon conservan su bib#). Sirve para buscarla. */
@@ -575,7 +575,7 @@ export type Sala = {
   solo_responsable?: boolean
   /** False: dada de baja. Ya no se ofrece ni se reserva, y su historial se conserva. */
   activa?: boolean
-  // Solo si la fecha consultada es hoy — null para otras fechas.
+  // Solo si la fecha consultada es hoy: null para otras fechas.
   libre_ahora: boolean | null
   disponible_hasta_min: number | null
   tramos: TramoReserva[]

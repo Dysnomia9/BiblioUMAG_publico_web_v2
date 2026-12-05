@@ -10,8 +10,7 @@ use Illuminate\Support\Str;
  * Contraseñas de los logins sin revelar qué cuentas existen. Si la cuenta no existe (o
  * no tiene contraseña), la clave igual se compara contra un hash de relleno: así la
  * respuesta tarda lo mismo y no se puede averiguar por el tiempo qué correos o RUT están
- * registrados (comparar con bcrypt tarda unos 0,2 s; sin esto, «no existe» respondía
- * al tiro).
+ * registrados (comparar con bcrypt tarda unos 0,2 s).
  */
 final class Credenciales
 {

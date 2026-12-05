@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 class EstadoLibroPersonalizadoController extends Controller
 {
-    /** Todo staff puede listarlos (los necesita el selector de EstadoLibroView) — solo admin puede crear/desactivar. */
+    /** Todo staff puede listarlos (los necesita el selector de EstadoLibroView); solo admin puede crear/desactivar. */
     public function index(Request $request)
     {
         $query = EstadoLibroPersonalizado::query();

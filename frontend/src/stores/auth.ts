@@ -54,7 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Confirma contra el backend que el token guardado en localStorage sigue
    * siendo válido, y de paso trae los permisos vigentes del rol. Devuelve false
-   * solo cuando el backend responde 401 explícitamente — si la API no responde
+   * solo cuando el backend responde 401 explícitamente: si la API no responde
    * (caída/desconexión) se deja pasar la navegación para que la vista muestre
    * el ApiErrorBanner en vez de expulsar al usuario.
    */
@@ -76,10 +76,8 @@ export const useAuthStore = defineStore('auth', () => {
       return true
     } catch (e: any) {
       if (e?.response?.status === 401) {
-        // Limpiar el token acá, no solo devolver false: si no, el guard del router
-        // rebota infinitamente entre login (ve auth.token truthy) y dashboard (ve
-        // que la sesión no es válida) sin que el token stale se borre nunca — cada
-        // vuelta del ping-pong dispara otro GET /auth/me.
+        // Se borra el token, no basta con devolver false: si queda guardado, el
+        // router rebota sin fin entre el login y el panel.
         token.value = null
         staff.value = null
         validated.value = false
