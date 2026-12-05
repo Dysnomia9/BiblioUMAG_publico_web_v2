@@ -495,6 +495,24 @@ class ReservaSalaService
     }
 
     /**
+     * Desde el portal las salas se reservan solo con la biblioteca abierta: así nadie
+     * reserva a medianoche la sala del día que empieza. Devuelve la hora de apertura de
+     * hoy si todavía no llega, o null si ya se puede reservar (o si hoy no atiende, que
+     * ya se avisa aparte).
+     */
+    public function aperturaPendienteDelPortal(): ?string
+    {
+        $ventana = $this->ventanaDelDia(now());
+
+        return $ventana && now()->format('H:i') < $ventana[0] ? $ventana[0] : null;
+    }
+
+    public function mensajeAntesDeAbrir(string $apertura): string
+    {
+        return "Las salas se reservan desde las {$apertura}, cuando abre la biblioteca.";
+    }
+
+    /**
      * Lo que abarca la línea de tiempo de salas: desde la apertura más temprana hasta el
      * cierre más tardío de la semana. Lo que queda fuera del horario de cada día se
      * muestra rayado.

@@ -352,6 +352,10 @@ class PortalController extends Controller
             'personas_minimas_logias' => ($logias = Sala::minimoLogias()) === null ? null : min($logias, Sala::personasDelPortal()[1]),
             'minutos_para_presentarse' => PeriodoPlazoSala::minutosPara($fecha),
             'cerrado' => $atencion === null,
+            // Hoy todavía no abre: el aviso y la hora a la que se puede empezar a reservar.
+            'antes_de_abrir' => ($abre = $this->reservaSalaService->aperturaPendienteDelPortal()) && $fecha === now()->toDateString()
+                ? ['mensaje' => $this->reservaSalaService->mensajeAntesDeAbrir($abre), 'abre' => $abre]
+                : null,
             'salas' => $vista,
             // Sus cancelaciones de hoy: cuántas le quedan sin espera y, si está esperando,
             // el aviso y hasta cuándo (para avisarle antes de cancelar y apagar la reserva).
@@ -401,6 +405,12 @@ class PortalController extends Controller
         // (SalaController::storeReserva), que sí puede reservar con anticipación.
         if ($data['fecha'] !== now()->toDateString()) {
             return response()->json(['message' => 'Solo puedes reservar una sala para el día de hoy'], 422);
+        }
+
+        // Antes de que abra la biblioteca no se reserva: si no, a las 00:05 ya se tomaban
+        // las salas del día que empieza.
+        if ($apertura = $this->reservaSalaService->aperturaPendienteDelPortal()) {
+            return response()->json(['message' => $this->reservaSalaService->mensajeAntesDeAbrir($apertura)], 422);
         }
 
         if (count($data['ruts']) !== $data['cantidad_personas']) {

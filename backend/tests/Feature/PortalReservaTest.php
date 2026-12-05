@@ -244,7 +244,7 @@ class PortalReservaTest extends TestCase
     public function test_usuario_puede_reservar_para_el_dia_de_hoy(): void
     {
         // Un viernes: los domingos la biblioteca no atiende y no se reserva.
-        Carbon::setTestNow('2026-07-10 06:00:00');
+        Carbon::setTestNow('2026-07-10 09:00:00');
         $usuario = Usuario::factory()->create();
         Sanctum::actingAs($usuario);
         $sala = Sala::factory()->create();
@@ -268,7 +268,7 @@ class PortalReservaTest extends TestCase
      */
     public function test_quien_reserva_desde_el_portal_tiene_que_ir_en_el_grupo(): void
     {
-        Carbon::setTestNow('2026-07-10 06:00:00');
+        Carbon::setTestNow('2026-07-10 09:00:00');
         $usuario = Usuario::factory()->create();
         Sanctum::actingAs($usuario);
         $sala = Sala::factory()->create();
@@ -288,7 +288,7 @@ class PortalReservaTest extends TestCase
 
     public function test_quien_reserva_queda_a_cargo_aunque_escriba_su_rut_despues(): void
     {
-        Carbon::setTestNow('2026-07-10 06:00:00');
+        Carbon::setTestNow('2026-07-10 09:00:00');
         $usuario = Usuario::factory()->create();
         Sanctum::actingAs($usuario);
         $sala = Sala::factory()->create();

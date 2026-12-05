@@ -184,10 +184,26 @@ watch(cancelaciones, (c) => {
 })
 onUnmounted(() => clearTimeout(finEspera))
 
+// Antes de que abra la biblioteca no se reserva desde el portal (lo decide el servidor):
+// el aviso y la hora de apertura. A esa hora se recarga solo y se puede reservar.
+type AntesDeAbrir = { mensaje: string; abre: string }
+const antesDeAbrir = ref<AntesDeAbrir | null>(null)
+let alAbrir: ReturnType<typeof setTimeout> | undefined
+watch(antesDeAbrir, (a) => {
+  clearTimeout(alAbrir)
+  if (!a) return
+  const [h, m] = a.abre.split(':').map(Number)
+  const apertura = new Date()
+  apertura.setHours(h, m, 0, 0)
+  alAbrir = setTimeout(cargar, Math.max(0, apertura.getTime() - Date.now()) + 1000)
+})
+onUnmounted(() => clearTimeout(alAbrir))
+
 async function cargar() {
   try {
     const { data } = await apiUsuario.get('/mi/salas', { params: { fecha: hoy } })
     if (data.cancelaciones) cancelaciones.value = data.cancelaciones
+    if (antesDeAbrir.value?.mensaje !== data.antes_de_abrir?.mensaje) antesDeAbrir.value = data.antes_de_abrir ?? null
     salas.value = data.salas
     // El formulario abierto sigue a la sala recién cargada: si alguien reserva mientras
     // se ajusta la hora, su bloque aparece en la tira.
@@ -377,6 +393,10 @@ function onTimelineClick(sala: Sala, event: MouseEvent) {
     toast.error(textoDiaCerrado)
     return
   }
+  if (antesDeAbrir.value) {
+    toast.error(antesDeAbrir.value.mensaje)
+    return
+  }
   if (cancelaciones.value.espera) {
     toast.error(cancelaciones.value.espera)
     return
@@ -411,6 +431,10 @@ function onTimelineClick(sala: Sala, event: MouseEvent) {
 function reservarDesdeMapa(sala: Sala, inicio: number) {
   if (diaCerrado.value) {
     toast.error(textoDiaCerrado)
+    return
+  }
+  if (antesDeAbrir.value) {
+    toast.error(antesDeAbrir.value.mensaje)
     return
   }
   if (cancelaciones.value.espera) {
@@ -612,7 +636,7 @@ async function confirmarCancelacion() {
         </div>
       </div>
 
-      <div v-if="diaCerrado || horarioReducido || cancelaciones.espera" class="mb-4 space-y-2">
+      <div v-if="diaCerrado || horarioReducido || cancelaciones.espera || antesDeAbrir" class="mb-4 space-y-2">
         <div v-if="diaCerrado" class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
           <svg class="mt-0.5 h-4 w-4 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
@@ -624,6 +648,12 @@ async function confirmarCancelacion() {
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p>{{ textoFueraDeHorario }}</p>
+        </div>
+        <div v-if="antesDeAbrir && !diaCerrado" class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <p>{{ antesDeAbrir.mensaje }}</p>
         </div>
         <div v-if="cancelaciones.espera && !diaCerrado" class="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           <svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
