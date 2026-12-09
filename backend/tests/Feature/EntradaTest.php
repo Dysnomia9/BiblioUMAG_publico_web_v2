@@ -39,6 +39,22 @@ class EntradaTest extends TestCase
         $this->assertDatabaseHas('entradas', ['rut_externo' => $rutExterno, 'codigo_barras' => null]);
     }
 
+    public function test_un_externo_con_rut_de_usuario_registrado_avisa_y_no_crea_entrada(): void
+    {
+        Sanctum::actingAs(Staff::factory()->create());
+        $usuario = Usuario::factory()->create(['rut' => Rut::formatear(12345678)]);
+
+        $this->postJson('/api/entrada/externo', ['rut' => '12345678-5'])
+            ->assertStatus(409)
+            ->assertJsonPath('codigo', 'usuario_existente')
+            ->assertJsonPath('usuario.id', $usuario->id);
+        $this->assertSame(0, Entrada::count());
+
+        // Si se elige igual registrarlo como externo, se registra.
+        $this->postJson('/api/entrada/externo', ['rut' => '12345678-5', 'forzar' => true])->assertCreated();
+        $this->assertSame(1, Entrada::whereNull('usuario_id')->count());
+    }
+
     public function test_una_visita_se_registra_sin_documento_y_cada_persona_cuenta(): void
     {
         Sanctum::actingAs(Staff::factory()->create());

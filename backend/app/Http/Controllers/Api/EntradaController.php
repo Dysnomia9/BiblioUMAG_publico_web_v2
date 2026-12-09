@@ -209,10 +209,28 @@ class EntradaController extends Controller
             // Extranjeros: pasaporte o el documento de su país. Sin tipo, se deduce del valor.
             'tipo_documento' => ['nullable', Rule::in(array_keys(Documento::TIPOS))],
             'pais' => ['nullable', 'string', 'max:100'],
+            // Ya se avisó que la persona está registrada y se eligió igual registrarla como externa.
+            'forzar' => ['sometimes', 'boolean'],
         ]);
 
         if (blank($data['rut'] ?? null)) {
             return $this->registrarSinDocumento($request, $entradas, $marca, $deQuien, $data);
+        }
+
+        // Si el documento es de un usuario registrado, se avisa para registrarlo como tal.
+        if (! $request->boolean('forzar') && ($usuario = Usuario::buscarPorIdentificador($data['rut']))) {
+            return response()->json([
+                'message' => 'Esta persona ya está registrada en el sistema',
+                'codigo' => 'usuario_existente',
+                'usuario' => [
+                    'id' => $usuario->id,
+                    'nombre' => $usuario->nombre,
+                    'apellido' => $usuario->apellido,
+                    'rut' => $usuario->rut,
+                    'tipo' => $usuario->tipo,
+                    'activo' => $usuario->activo,
+                ],
+            ], 409);
         }
 
         $tipo = $data['tipo_documento'] ?? Documento::detectarTipo($data['rut']);

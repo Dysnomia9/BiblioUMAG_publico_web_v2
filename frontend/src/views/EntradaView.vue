@@ -10,7 +10,7 @@ import SelectorDocumento from '@/components/ui/SelectorDocumento.vue'
 import api from '@/services/api'
 import { mensajeDeError, useToast } from '@/composables/useToast'
 import { formatRut, validarRut } from '@/composables/useRut'
-import { describirDocumento, errorDocumento, formatearInputIdentificador, formatearSegunModo, largoSegunModo, modoDe, placeholderSegunModo, TIPOS_DOCUMENTO, type TipoDocumento } from '@/utils/documento'
+import { describirDocumento, errorDocumento, formatearInputIdentificador, formatearSegunModo, largoSegunModo, modoDe, modoSegunValor, placeholderSegunModo, TIPOS_DOCUMENTO, type TipoDocumento } from '@/utils/documento'
 import { useModoDocumento } from '@/composables/useModoDocumento'
 import { useRefrescoPeriodico } from '@/composables/useRefrescoPeriodico'
 import { useAuthStore } from '@/stores/auth'
@@ -208,8 +208,11 @@ function cambiarCantidadExterno(paso: 1 | -1) {
   cantidadExterno.value = Math.min(200, Math.max(1, (Number(cantidadExterno.value) || 1) + paso))
 }
 const registrandoExterno = ref(false)
+// El documento escrito es de alguien ya registrado: se ofrece registrarlo como usuario.
+const usuarioExistente = ref<{ nombre: string; apellido: string; rut: string; tipo: string } | null>(null)
 
 function abrirModalExterno() {
+  usuarioExistente.value = null
   rutExterno.value = ''
   nombreExterno.value = ''
   documentoExterno.value = 'rut'
@@ -222,9 +225,20 @@ function abrirModalExterno() {
 function elegirDocumentoExterno(tipo: TipoDocumento) {
   documentoExterno.value = tipo
   rutExterno.value = ''
+  usuarioExistente.value = null
 }
 
-async function registrarExterno() {
+/** Cierra el modal y registra la entrada con su cuenta, como en el mesón. */
+function registrarComoUsuario() {
+  if (!usuarioExistente.value) return
+  modoRut.value = modoSegunValor(usuarioExistente.value.rut)
+  rut.value = usuarioExistente.value.rut
+  usuarioExistente.value = null
+  externoModalOpen.value = false
+  registrarEntrada()
+}
+
+async function registrarExterno(forzar = false) {
   const error = sinDocumento.value ? '' : errorDocumento(rutExterno.value, documentoExterno.value)
   if (error) {
     toast.error(error)
@@ -240,12 +254,18 @@ async function registrarExterno() {
       pais: sinDocumento.value || documentoExterno.value === 'rut' ? undefined : paisExterno.value.trim() || undefined,
       nombre: nombreExterno.value.trim() || undefined,
       cantidad: sinDocumento.value ? cantidad : undefined,
+      forzar: forzar || undefined,
     })
     const quien = tipoExterno.value === 'visita' ? 'visita' : 'externo'
     toast.success(cantidad > 1 ? `Entradas registradas: ${cantidad} personas (${quien}, sin documento)` : `Entrada de ${quien} registrada${sinDocumento.value ? ' (sin documento)' : ''}`)
     externoModalOpen.value = false
+    usuarioExistente.value = null
     await cargar()
-  } catch (e) {
+  } catch (e: any) {
+    if (e?.response?.status === 409 && e.response.data?.codigo === 'usuario_existente') {
+      usuarioExistente.value = e.response.data.usuario
+      return
+    }
     toast.error(mensajeDeError(e, 'No se pudo registrar la entrada'))
   } finally {
     registrandoExterno.value = false
@@ -921,8 +941,8 @@ function verSusPrestamos(e: Entrada) {
                 :placeholder="documentoExterno === 'rut' ? '12.345.678-5' : documentoExterno === 'pasaporte' ? 'Ej: FT482913' : 'Ej: 38456123'"
                 :maxlength="documentoExterno === 'rut' ? 12 : 20"
                 class="w-full rounded-lg border border-gray-200 bg-white py-2 outline-none focus:ring-2 focus:ring-indigo-500 text-sm px-3 font-mono"
-                @input="rutExterno = formatearInputIdentificador($event, documentoExterno)"
-                @keydown.enter="registrarExterno"
+                @input="rutExterno = formatearInputIdentificador($event, documentoExterno); usuarioExistente = null"
+                @keydown.enter="registrarExterno()"
               />
             </div>
             <div v-if="documentoExterno !== 'rut'">
@@ -934,7 +954,7 @@ function verSusPrestamos(e: Entrada) {
                 placeholder="Ej: Argentina"
                 maxlength="100"
                 class="w-full rounded-lg border border-gray-200 bg-white py-2 outline-none focus:ring-2 focus:ring-indigo-500 text-sm px-3"
-                @keydown.enter="registrarExterno"
+                @keydown.enter="registrarExterno()"
               />
             </div>
           </div>
@@ -946,8 +966,32 @@ function verSusPrestamos(e: Entrada) {
               type="text"
               placeholder="Nombre del visitante"
               class="w-full rounded-lg border border-gray-200 bg-white py-2 outline-none focus:ring-2 focus:ring-indigo-500 text-sm px-3"
-              @keydown.enter="registrarExterno"
+              @keydown.enter="registrarExterno()"
             />
+          </div>
+        </div>
+
+        <div v-if="usuarioExistente" role="alert" class="rounded-xl border border-sky-200 bg-sky-50 p-3">
+          <p class="text-sm font-semibold text-sky-900">Esta persona ya está registrada en el sistema</p>
+          <p class="mt-0.5 text-xs text-sky-800">
+            {{ usuarioExistente.nombre }} {{ usuarioExistente.apellido }} ({{ usuarioExistente.rut }}) es usuario de la biblioteca. Para evitar problemas, regístrela como usuario y no como externa.
+          </p>
+          <div class="mt-2.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+              @click="registrarComoUsuario"
+            >
+              Registrar como usuario
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-100 disabled:opacity-60"
+              :disabled="registrandoExterno"
+              @click="registrarExterno(true)"
+            >
+              Registrar igual como {{ tipoExterno === 'visita' ? 'visita' : 'externo' }}
+            </button>
           </div>
         </div>
 
@@ -965,7 +1009,7 @@ function verSusPrestamos(e: Entrada) {
                 max="200"
                 inputmode="numeric"
                 class="h-7 w-12 rounded-lg border border-amber-200 bg-white text-center text-sm font-bold outline-none [appearance:textfield] focus:ring-2 focus:ring-indigo-500 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                @keydown.enter="registrarExterno"
+                @keydown.enter="registrarExterno()"
               />
               <button type="button" class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#b08d57] text-white transition hover:brightness-110" aria-label="Una persona más" @click="cambiarCantidadExterno(1)">+</button>
             </div>
@@ -985,7 +1029,7 @@ function verSusPrestamos(e: Entrada) {
           type="button"
           class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-60"
           :disabled="registrandoExterno"
-          @click="registrarExterno"
+          @click="registrarExterno()"
         >
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14M5 5v14" /></svg>
           {{ registrandoExterno ? 'Registrando…' : 'Registrar entrada' }}
