@@ -54,7 +54,7 @@ class CodigoSalaTest extends TestCase
         $this->assertSame('SM1', $codigos['Seminario 1']);
         $this->assertSame('POS', $codigos['Sala de Postgrado']);
         $this->assertSame('AGA', $codigos['Sala AGACI']);
-        $this->assertSame('ATEC', $codigos['Aula Tecnología']);
+        $this->assertSame('ATEC', $codigos['Aula Tecnológica']);
         // Las del plano, Aula Tecnología y las 2 logias del hospital: 24 logias y 7 salas con nombre propio.
         $this->assertCount(31, $codigos->unique());
     }

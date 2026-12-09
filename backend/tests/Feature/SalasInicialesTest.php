@@ -32,7 +32,7 @@ class SalasInicialesTest extends TestCase
             Sala::where('tipo', 'logia')->enOrden()->pluck('codigo')->all(),
         );
         $this->assertSame(
-            ['SM1' => 'Seminario 1', 'POS' => 'Sala de Postgrado', 'AGA' => 'Sala AGACI', 'TPG' => 'Sala Tesis/Posgrado', 'COO' => 'Sala Cooperación', 'SM2' => 'Seminario 2', 'ATEC' => 'Aula Tecnología'],
+            ['SM1' => 'Seminario 1', 'POS' => 'Sala de Postgrado', 'AGA' => 'Sala AGACI', 'TPG' => 'Sala Tesis/Posgrado', 'COO' => 'Sala Cooperación', 'SM2' => 'Seminario 2', 'ATEC' => 'Aula Tecnológica'],
             Sala::where('tipo', 'sala')->orderBy('id')->pluck('nombre', 'codigo')->all(),
         );
         // Las salas de administración no se solicitan desde el portal.
