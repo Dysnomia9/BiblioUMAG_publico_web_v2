@@ -7,6 +7,7 @@ use App\Models\Bitacora as Registro;
 use App\Models\Staff;
 use App\Support\Bitacora;
 use App\Support\Paginacion;
+use App\Support\Sedes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -27,6 +28,7 @@ class BitacoraController extends Controller
             'modulo.*' => [Rule::in(array_keys(Bitacora::MODULOS))],
             'staff_id' => ['nullable', 'integer'],
             'q' => ['nullable', 'string', 'max:255'],
+            'sede' => ['nullable', Rule::in(array_keys(Sedes::TODAS))],
         ]);
 
         $desde = Carbon::parse($request->query('desde', now()->subDays(30)->toDateString()))->startOfDay();
@@ -36,6 +38,10 @@ class BitacoraController extends Controller
 
         if ($modulos = $request->query('modulo')) {
             $query->whereIn('modulo', (array) $modulos);
+        }
+
+        if ($sede = $request->query('sede')) {
+            $query->where('sede', $sede);
         }
 
         if ($staffId = $request->query('staff_id')) {
@@ -70,6 +76,7 @@ class BitacoraController extends Controller
                 'descripcion' => $r->descripcion,
                 'afectado' => $r->afectado,
                 'datos' => $r->datos,
+                'sede' => Sedes::nombre($r->sede),
             ]),
         ]);
     }
@@ -82,6 +89,7 @@ class BitacoraController extends Controller
             // También las cuentas eliminadas: sus acciones siguen en la bitácora.
             'personal' => Staff::withTrashed()->orderBy('nombre')->get(['id', 'nombre', 'activo', 'deleted_at'])
                 ->map(fn (Staff $s) => ['id' => $s->id, 'nombre' => $s->nombre, 'activo' => $s->activo, 'eliminada' => $s->trashed()]),
+            'sedes' => Sedes::opciones(),
         ]);
     }
 }

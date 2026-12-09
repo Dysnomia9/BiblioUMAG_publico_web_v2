@@ -11,6 +11,8 @@ import BarraApilada from '@/components/reportes/BarraApilada.vue'
 import TablaReporte from '@/components/reportes/TablaReporte.vue'
 import Heatmap from '@/components/reportes/Heatmap.vue'
 import api from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
+import { SEDES, nombreSede } from '@/utils/sedes'
 import { useToast } from '@/composables/useToast'
 import { useTema } from '@/composables/useTema'
 import { descargarExcel } from '@/utils/excel'
@@ -28,7 +30,11 @@ const hoy = new Date().toLocaleDateString('sv-SE')
 // Fecha de referencia: el reporte muestra el día, semana, mes, semestre o año que la contiene.
 const fecha = ref(hoy)
 
+const auth = useAuthStore()
+
 const filtros = reactive({
+  // Parte en el lugar donde se está trabajando; «Todas las sedes» incluye lo anterior a las sedes.
+  sede: auth.staff?.sede ?? '',
   carrera: '',
   anio_ingreso: '',
   sexo: '',
@@ -138,7 +144,13 @@ const VISTAS = [
   { id: 'tabla' as const, label: 'Tabla', d: 'M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5' },
 ]
 
+// Al cambiar de lugar de trabajo (botón «SEDE:» de la barra), el reporte lo sigue.
+watch(() => auth.staff?.sede, (sede) => {
+  if (sede) filtros.sede = sede
+})
+
 const filtrosPildora = computed(() => [
+  { campo: 'sede' as const, nombre: 'Sede', todos: 'Todas las sedes', valores: SEDES.map((x) => ({ valor: x.clave as string, texto: x.nombre as string })) },
   ...(['prestamos', 'libros'].includes(tab.value)
     ? [{ campo: 'tipo_prestamo' as const, nombre: 'Préstamo', todos: 'Todos', valores: Object.entries(FILTROS_TIPO_PRESTAMO).map(([valor, texto]) => ({ valor, texto })) }]
     : []),
@@ -252,6 +264,7 @@ async function cargarResumen() {
         tab: tab.value,
         periodo: periodo.value,
         fecha: fecha.value,
+        sede: filtros.sede || undefined,
         carrera: filtros.carrera || undefined,
         anio_ingreso: filtros.anio_ingreso || undefined,
         sexo: filtros.sexo || undefined,
@@ -437,6 +450,7 @@ const asistencia = (s: { presentes: number; no_llegaron: number }) => (s.present
 
 const descripcionFiltros = computed(() => {
   const partes: string[] = []
+  if (filtros.sede) partes.push(`sede ${nombreSede(filtros.sede)}`)
   if (['prestamos', 'libros'].includes(tab.value) && filtros.tipo_prestamo) partes.push(`préstamo ${FILTROS_TIPO_PRESTAMO[filtros.tipo_prestamo].toLowerCase()}`)
   if (['prestamos', 'libros'].includes(tab.value) && filtros.tipo_prestamo === 'recursos_apoyo' && filtros.recurso) partes.push(`recurso "${opciones.value.recursos[filtros.recurso] ?? filtros.recurso}"`)
   if ((tab.value === 'prestamos' || tab.value === 'libros') && filtros.tipo_material) {

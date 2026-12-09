@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RegistraSede;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class ReservaLibro extends Model
 {
-    use HasFactory;
+    use HasFactory, RegistraSede;
 
     protected $table = 'reservas_libro';
 

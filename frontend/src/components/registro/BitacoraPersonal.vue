@@ -7,6 +7,7 @@ import api from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { descargarExcel } from '@/utils/excel'
 import type { AccionBitacora, BitacoraOpciones, BitacoraResumen } from '@/types'
+import { SEDES } from '@/utils/sedes'
 
 /**
  * Bitácora de quién hizo qué: préstamos, devoluciones, multas, cambios de estado,
@@ -37,6 +38,7 @@ const filtros = reactive({
   modulos: [] as string[],
   staff_id: '' as number | '',
   q: '',
+  sede: '',
 })
 
 const COLORES: Record<string, string> = {
@@ -107,6 +109,7 @@ const parametros = (numero: number, porPagina: number) => ({
   hasta: filtros.hasta || undefined,
   modulo: filtros.modulos.length ? filtros.modulos : undefined,
   staff_id: filtros.staff_id || undefined,
+  sede: filtros.sede || undefined,
   q: filtros.q.trim() || undefined,
   page: numero,
   por_pagina: porPagina,
@@ -217,10 +220,11 @@ async function exportarExcel() {
     await descargarExcel(`acciones-del-personal_${filtros.desde}_a_${filtros.hasta}.xlsx`, [
       {
         titulo: 'Acciones del personal',
-        columnas: ['Fecha / Hora', 'Quién', 'Módulo', 'Qué hizo', 'Sobre quién', 'Detalle'],
+        columnas: ['Fecha / Hora', 'Quién', 'Sede', 'Módulo', 'Qué hizo', 'Sobre quién', 'Detalle'],
         filas: todas.map((a) => [
           formatFechaHora(a.fecha_hora),
           a.actor,
+          a.sede ?? '—',
           nombreModulo(a.modulo),
           a.descripcion,
           a.afectado ?? '—',
@@ -247,7 +251,7 @@ const fechaCorta = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleD
 
     <section class="rounded-2xl border border-gray-200 bg-white shadow-sm">
       <div class="space-y-2.5 rounded-t-2xl border-b border-gray-100 bg-indigo-50/40 p-4">
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-[10rem_10rem_12rem_11rem_minmax(0,1fr)]">
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-[10rem_10rem_12rem_11rem_11rem_minmax(0,1fr)]">
           <div>
             <label for="bit-desde" class="mb-1 block text-xs font-medium text-gray-600">Desde</label>
             <input id="bit-desde" v-model="filtros.desde" type="date" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -261,6 +265,13 @@ const fechaCorta = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleD
             <select id="bit-staff" v-model="filtros.staff_id" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="">Todo el personal</option>
               <option v-for="p in opciones.personal" :key="p.id" :value="p.id">{{ p.nombre }}{{ p.eliminada ? ' (eliminada)' : p.activo ? '' : ' (inactiva)' }}</option>
+            </select>
+          </div>
+          <div>
+            <label for="bit-sede" class="mb-1 block text-xs font-medium text-gray-600">Sede</label>
+            <select id="bit-sede" v-model="filtros.sede" class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Todas las sedes</option>
+              <option v-for="sede in SEDES" :key="sede.clave" :value="sede.clave">{{ sede.nombre }}</option>
             </select>
           </div>
           <!-- Módulos: un botón con panel desplegable, en vez de una grilla de casillas siempre abierta. -->
@@ -360,6 +371,7 @@ const fechaCorta = (iso: string) => (iso ? new Date(`${iso}T12:00:00`).toLocaleD
               <td class="px-4 py-2.5 text-sm">
                 <span class="font-semibold text-gray-900">{{ a.actor }}</span>
                 <span v-if="a.actor_tipo !== 'staff'" class="block text-xs text-gray-500">{{ a.actor_tipo === 'usuario' ? 'usuario, desde el portal' : 'automático' }}</span>
+                <span v-else-if="a.sede" class="block text-xs text-gray-500">en {{ a.sede }}</span>
               </td>
               <td class="px-4 py-2.5">
                 <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold" :class="COLORES[a.modulo] ?? 'bg-gray-100 text-gray-700'">{{ nombreModulo(a.modulo) }}</span>

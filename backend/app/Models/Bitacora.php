@@ -24,6 +24,7 @@ class Bitacora extends Model
         'entidad_id',
         'datos',
         'ip',
+        'sede',
     ];
 
     protected function casts(): array

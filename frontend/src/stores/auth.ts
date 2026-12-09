@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import api from '@/services/api'
 import type { Staff } from '@/types'
+import { recordarSede } from '@/utils/sedes'
 
 export const useAuthStore = defineStore('auth', () => {
   const staff = ref<Staff | null>(null)
@@ -38,6 +39,13 @@ export const useAuthStore = defineStore('auth', () => {
     token.value = nuevoToken
     validated.value = false
     localStorage.setItem('token', nuevoToken)
+  }
+
+  /** El lugar donde trabaja en esta sesión: lo que registre desde ahora queda con esa sede. */
+  async function cambiarSede(sede: string) {
+    const { data } = await api.patch<{ sede: string }>('/auth/sede', { sede })
+    if (staff.value) staff.value = { ...staff.value, sede: data.sede }
+    recordarSede(data.sede)
   }
 
   async function logout() {
@@ -88,5 +96,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { staff, token, permisos, puede, puedeAlguno, establecerToken, logout, validar }
+  return { staff, token, permisos, puede, puedeAlguno, establecerToken, cambiarSede, logout, validar }
 })

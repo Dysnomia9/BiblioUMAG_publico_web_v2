@@ -5,6 +5,7 @@ import api from '@/services/api'
 import { estadoDe, estaVencido, fechaYHora } from '@/utils/prestamos'
 import { itemPrestamo } from '@/utils/recursos'
 import type { Prestamo, Usuario } from '@/types'
+import { nombreSede } from '@/utils/sedes'
 
 /**
  * «¿Confirmar devolución?» de un libro o de un recurso de apoyo (notebook, cargador…):
@@ -80,7 +81,7 @@ const ocupado = computed(() => props.cargando || calculandoMulta.value)
         <div class="grid grid-cols-2 bg-gray-50/70">
           <div class="px-4 py-2.5">
             <dt class="text-gray-500">Prestado el</dt>
-            <dd class="mt-0.5 font-semibold text-gray-900">{{ prestado?.dia }}<span v-if="prestado?.hora" class="font-normal text-gray-600"> · {{ prestado.hora }}</span></dd>
+            <dd class="mt-0.5 font-semibold text-gray-900">{{ prestado?.dia }}<span v-if="prestado?.hora" class="font-normal text-gray-600"> · {{ prestado.hora }}</span><span v-if="nombreSede(prestamo?.sede)" class="block text-xs font-normal text-gray-500">en {{ nombreSede(prestamo?.sede) }}</span></dd>
           </div>
           <div class="border-l border-gray-100 px-4 py-2.5">
             <dt class="text-gray-500">Vence el</dt>

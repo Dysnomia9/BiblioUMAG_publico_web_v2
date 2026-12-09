@@ -71,6 +71,7 @@ Route::middleware(['auth:sanctum', 'staff'])->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::patch('/auth/password', [AuthController::class, 'cambiarPassword'])->middleware('throttle:6,1');
     Route::patch('/auth/fondo', [AuthController::class, 'cambiarFondo']);
+    Route::patch('/auth/sede', [AuthController::class, 'cambiarSede']);
 
     Route::get('/dashboard/resumen', [DashboardController::class, 'resumen']);
 

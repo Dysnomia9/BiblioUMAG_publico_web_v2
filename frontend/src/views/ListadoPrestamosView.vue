@@ -6,6 +6,7 @@ import FondoListadoPrestamos from '@/components/ui/FondoListadoPrestamos.vue'
 import Paginador from '@/components/ui/Paginador.vue'
 import api from '@/services/api'
 import { devolucionDe, estadoDe, fechaCorta } from '@/utils/prestamos'
+import { nombreSede } from '@/utils/sedes'
 import { itemPrestamo, useCategoriasRecurso } from '@/utils/recursos'
 import type { ListadoPrestamos, Prestamo, VistaPrestamos } from '@/types'
 
@@ -221,7 +222,7 @@ function multa(p: Prestamo) {
             </div>
             <div class="text-sm text-gray-700">
               <span class="text-xs text-gray-400 lg:hidden">Prestado </span>{{ fechaCorta(p.fecha_prestamo) }}
-              <span v-if="p.prestado_por" class="block truncate text-xs text-gray-400">por {{ p.prestado_por }}</span>
+              <span v-if="p.prestado_por || nombreSede(p.sede)" class="block truncate text-xs text-gray-400">{{ [p.prestado_por ? `por ${p.prestado_por}` : '', nombreSede(p.sede) ?? ''].filter(Boolean).join(' · ') }}</span>
             </div>
             <div class="text-sm">
               <span class="text-gray-700"><span class="text-xs text-gray-400 lg:hidden">Devolución </span>{{ devolucionDe(p).linea1 }}</span>

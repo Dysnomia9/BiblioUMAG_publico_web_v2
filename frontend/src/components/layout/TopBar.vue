@@ -8,6 +8,8 @@ import api from '@/services/api'
 import DialogoConfirmacion from '@/components/ui/DialogoConfirmacion.vue'
 import InterruptorTema from '@/components/ui/InterruptorTema.vue'
 import AspectoVisual from './AspectoVisual.vue'
+import SelectorSede from './SelectorSede.vue'
+import { nombreSede } from '@/utils/sedes'
 import logoUmag from '@/assets/logo-umag.png'
 
 const auth = useAuthStore()
@@ -176,6 +178,11 @@ function pedirCambioClave() {
 }
 
 const aspectoAbierto = ref(false)
+
+// Lugar de trabajo: al entrar hay que elegirlo; después se cambia con el botón «SEDE:».
+const selectorSedeAbierto = ref(false)
+const debeElegirSede = computed(() => !!auth.staff && !auth.staff.sede)
+const sedeActual = computed(() => nombreSede(auth.staff?.sede))
 
 function abrirAspecto() {
   menuCuentaAbierto.value = false
@@ -474,6 +481,18 @@ async function guardarClave() {
       </div>
     </div>
 
+    <!-- Lugar de trabajo de esta sesión: al hacer clic se cambia -->
+    <button
+      type="button"
+      class="flex shrink-0 items-center gap-1.5 rounded-full border border-[#b08d57]/60 bg-[#b08d57]/15 px-2.5 py-1.5 text-[12px] leading-tight text-white transition-colors hover:bg-[#b08d57]/30"
+      :title="sedeActual ? `Estás trabajando en ${sedeActual}. Clic para cambiar el lugar.` : 'Elegir el lugar de trabajo'"
+      @click="selectorSedeAbierto = true"
+    >
+      <svg class="h-4 w-4 shrink-0 text-[#e2c08d]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" /></svg>
+      <span class="hidden font-bold uppercase tracking-wide text-[#e2c08d] sm:inline">Sede:</span>
+      <span class="max-w-[14rem] truncate font-semibold">{{ sedeActual ?? 'Elegir' }}</span>
+    </button>
+
     <Teleport to="body">
       <div
         v-if="cambioClave.abierto && !cambioClave.confirmando"
@@ -531,5 +550,6 @@ async function guardarClave() {
     </DialogoConfirmacion>
 
     <AspectoVisual :abierto="aspectoAbierto" @cerrar="aspectoAbierto = false" />
+    <SelectorSede :abierto="debeElegirSede || selectorSedeAbierto" :obligatorio="debeElegirSede" @cerrar="selectorSedeAbierto = false" />
   </header>
 </template>

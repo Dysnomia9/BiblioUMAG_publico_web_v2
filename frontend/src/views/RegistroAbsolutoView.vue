@@ -10,6 +10,7 @@ import DialogoConfirmacion from '@/components/ui/DialogoConfirmacion.vue'
 import api from '@/services/api'
 import { useToast } from '@/composables/useToast'
 import { descargarExcel } from '@/utils/excel'
+import { SEDES } from '@/utils/sedes'
 import type { CategoriaOperacionRegistro, OperacionRegistro, RegistroAbsolutoResumen } from '@/types'
 
 const toast = useToast()
@@ -53,6 +54,8 @@ const filtros = reactive({
   hasta: fechaIso(0),
   tipos: TIPOS_DISPONIBLES.map((t) => t.value) as CategoriaOperacionRegistro[],
   q: '',
+  // Vacío: todas, también lo anterior a las sedes.
+  sede: '',
 })
 
 let debounceTimer: ReturnType<typeof setTimeout> | undefined
@@ -62,6 +65,7 @@ const parametros = (numero: number, porPagina: number) => ({
   hasta: filtros.hasta || undefined,
   tipo: filtros.tipos,
   q: filtros.q.trim() || undefined,
+  sede: filtros.sede || undefined,
   page: numero,
   por_pagina: porPagina,
 })
@@ -230,7 +234,7 @@ async function exportarExcel() {
     await descargarExcel(`registro-absoluto_${filtros.desde}_a_${filtros.hasta}.xlsx`, [
       {
         titulo: 'Registro Absoluto',
-        columnas: ['Fecha / Hora', 'Tipo', 'Usuario', 'RUT', 'Detalle', 'Estado', 'Atendido por'],
+        columnas: ['Fecha / Hora', 'Tipo', 'Usuario', 'RUT', 'Detalle', 'Estado', 'Atendido por', 'Sede'],
         filas: todas.map((op) => [
           formatFechaHora(op.fecha_hora),
           TIPO_LABELS[op.tipo] ?? op.tipo,
@@ -239,6 +243,7 @@ async function exportarExcel() {
           op.detalle ?? '—',
           estadoLabel(op.estado),
           op.atendido_por ?? '—',
+          op.sede ?? '—',
         ]),
       },
     ])
@@ -315,6 +320,11 @@ async function exportarExcel() {
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <label for="reg-sede" class="text-xs font-medium text-gray-600">Sede</label>
+              <select id="reg-sede" v-model="filtros.sede" class="mr-3 rounded-lg border border-gray-300 bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">Todas las sedes</option>
+                <option v-for="sede in SEDES" :key="sede.clave" :value="sede.clave">{{ sede.nombre }}</option>
+              </select>
               <span class="mr-1 text-xs font-medium text-gray-600">Tipo de operación</span>
               <label
                 v-for="t in TIPOS_DISPONIBLES"
@@ -359,6 +369,7 @@ async function exportarExcel() {
                   <th class="px-4 py-2.5">Detalle</th>
                   <th class="px-4 py-2.5">Estado</th>
                   <th class="px-4 py-2.5">Atendido por</th>
+                  <th class="px-4 py-2.5">Sede</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
@@ -380,9 +391,10 @@ async function exportarExcel() {
                     <span v-else class="text-xs text-gray-400">Sin estado</span>
                   </td>
                   <td class="px-4 py-2.5 text-sm text-gray-700">{{ op.atendido_por ?? '—' }}</td>
+                  <td class="whitespace-nowrap px-4 py-2.5 text-sm text-gray-700">{{ op.sede ?? '—' }}</td>
                 </tr>
                 <tr v-if="!cargando && !operaciones.length">
-                  <td colspan="6" class="px-6 py-8 text-center text-sm text-gray-400">Sin operaciones que coincidan con los filtros.</td>
+                  <td colspan="7" class="px-6 py-8 text-center text-sm text-gray-400">Sin operaciones que coincidan con los filtros.</td>
                 </tr>
               </tbody>
             </table>

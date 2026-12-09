@@ -40,6 +40,7 @@ function formulario() {
     '@/composables/useModoDocumento': { useModoDocumento: () => ({ modo: vue.ref('rut'), escribir: () => {}, error: () => '' }) },
     '@/stores/auth': { useAuthStore: () => ({ puede: () => true }) },
     '@/utils/documento': { formatearSegunModo: (v) => v, modoDe: () => 'rut' },
+    '@/utils/sedes': { nombreSede: () => null },
     '@/utils/recursos': { useCategoriasRecurso: () => ({ categorias, cargar: async () => {} }), COLORES_RECURSO: {}, ICONOS_RECURSO: {} },
   }
   const modulo = { exports: {} }

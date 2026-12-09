@@ -17,6 +17,7 @@ import { useModoDocumento } from '@/composables/useModoDocumento'
 import { useAuthStore } from '@/stores/auth'
 import { diaEnPlural, diaIso } from '@/utils/horario'
 import { devolucionDe, estadoDe, fechaCorta } from '@/utils/prestamos'
+import { nombreSede } from '@/utils/sedes'
 import RenovarCuenta from '@/components/usuarios/RenovarCuenta.vue'
 import UsuariosMeson from '@/components/usuarios/UsuariosMeson.vue'
 import CerrarPrestamoInterbibliotecario from '@/components/libros/CerrarPrestamoInterbibliotecario.vue'
@@ -28,6 +29,8 @@ import type { CategoriaRecurso, CondicionesPrestamo, DiaSinAtencion, Equipo, Hor
 
 const toast = useToast()
 const auth = useAuthStore()
+/** « en Campus Central» para los avisos de préstamo: la sede donde queda registrado. */
+const enSede = () => (nombreSede(auth.staff?.sede) ? ` en ${nombreSede(auth.staff?.sede)}` : '')
 const route = useRoute()
 
 const rut = ref('')
@@ -645,7 +648,7 @@ async function confirmarPrestamo() {
         ? { en_sala: true }
         : { fecha_prestamo: prestamoPendiente.value.fechaPrestamo, fecha_devolucion: prestamoPendiente.value.fechaDevolucion }),
     })
-    toast.success(`${prestamoPendiente.value.enSala ? 'Uso en sala registrado' : 'Préstamo registrado'}: "${prestamoPendiente.value.titulo}"`)
+    toast.success(`${prestamoPendiente.value.enSala ? 'Uso en sala registrado' : 'Préstamo registrado'}${enSede()}: "${prestamoPendiente.value.titulo}"`)
     modoPrestamo.value = 'domicilio'
     avisoCambioASala.value = ''
     codigoBarrasPrestamo.value = ''
@@ -932,7 +935,7 @@ async function confirmarPrestamoRecurso() {
       codigo_barras: pendiente.codigo,
       tipo_item: pendiente.categoria.clave,
     })
-    toast.success(`Préstamo registrado: ${data.libro_titulo}`)
+    toast.success(`Préstamo registrado${enSede()}: ${data.libro_titulo}`)
     codigos[pendiente.categoria.clave] = ''
     await Promise.all([cargarPrestamosYReservas(), cargarRecursosDisponibles()])
   } catch (e) {
@@ -1652,7 +1655,7 @@ function formatHora(iso: string | null) {
                 <span class="block truncate text-gray-900">{{ p.usuario ? `${p.usuario.nombre} ${p.usuario.apellido}` : '—' }}</span>
                 <span class="block truncate font-mono text-xs text-gray-500">{{ p.usuario?.rut }}</span>
               </div>
-              <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}</div>
+              <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}<span v-if="nombreSede(p.sede)" class="block text-[11px] text-gray-400">{{ nombreSede(p.sede) }}</span></div>
               <div class="text-sm">
                 <span class="block text-[11px] text-gray-400 md:hidden">Devolución</span>
                 <span class="text-gray-700">{{ devolucionDe(p).linea1 }}</span>
@@ -1682,7 +1685,7 @@ function formatHora(iso: string | null) {
                   <span class="block truncate text-xs text-gray-500">{{ subtituloItem(p) }}</span>
                 </span>
               </div>
-              <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}</div>
+              <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}<span v-if="nombreSede(p.sede)" class="block text-[11px] text-gray-400">{{ nombreSede(p.sede) }}</span></div>
               <div class="text-sm">
                 <span class="block text-[11px] text-gray-400 md:hidden">Devolución</span>
                 <span class="text-gray-700">{{ devolucionDe(p).linea1 }}</span>
@@ -1724,7 +1727,7 @@ function formatHora(iso: string | null) {
                     </span>
                   </span>
                 </div>
-                <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}</div>
+                <div class="text-sm text-gray-700"><span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}<span v-if="nombreSede(p.sede)" class="block text-[11px] text-gray-400">{{ nombreSede(p.sede) }}</span></div>
                 <div class="text-sm">
                   <span class="block text-[11px] text-gray-400 md:hidden">Devolución</span>
                   <span class="text-gray-700">{{ devolucionDe(p).linea1 }}</span>
@@ -1890,6 +1893,7 @@ function formatHora(iso: string | null) {
                 <div class="text-sm text-gray-700">
                   <span class="block text-[11px] text-gray-400 md:hidden">Préstamo</span>{{ formatFecha(p.fecha_prestamo) }}
                   <span class="text-xs text-gray-500">{{ formatHora(p.fecha_prestamo) }}</span>
+                  <span v-if="nombreSede(p.sede)" class="block text-[11px] text-gray-400">{{ nombreSede(p.sede) }}</span>
                 </div>
                 <div class="text-sm">
                   <span class="block text-[11px] text-gray-400 md:hidden">Devolución</span>

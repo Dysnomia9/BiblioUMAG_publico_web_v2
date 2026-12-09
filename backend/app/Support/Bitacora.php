@@ -59,6 +59,7 @@ final class Bitacora
             'entidad_id' => $entidad?->getKey(),
             'datos' => $datos ?: null,
             'ip' => $actor ? request()->ip() : null,
+            'sede' => $actor instanceof Staff ? Sedes::actual() : null,
         ]);
     }
 

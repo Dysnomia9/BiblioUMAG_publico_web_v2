@@ -9,6 +9,8 @@ export type Staff = {
   activo: boolean
   /** Fondo del modo día que eligió (utils/fondos.ts); null, el predeterminado. */
   fondo: string | null
+  /** Lugar de trabajo de esta sesión (utils/sedes.ts); null hasta que lo elija. */
+  sede: string | null
 }
 
 export type PermisoCatalogo = {
@@ -157,6 +159,8 @@ export type Prestamo = {
   prestado_por_staff_id?: number | null
   devuelto_por: string | null
   devuelto_por_staff_id?: number | null
+  /** Clave de la sede donde se prestó (utils/sedes.ts); null si es anterior a las sedes. */
+  sede?: string | null
   usuario?: Pick<Usuario, 'id' | 'nombre' | 'apellido' | 'rut'>
   multas?: Pick<Multa, 'id' | 'prestamo_id' | 'tipo' | 'monto' | 'estado'>[]
   /** En los préstamos de una persona: si la copia es de otra biblioteca (préstamo interbibliotecario). */
@@ -876,6 +880,8 @@ export type OperacionRegistro = {
   detalle: string | null
   estado: string | null
   atendido_por: string | null
+  /** Nombre de la sede donde se registró; null si es anterior a las sedes o del portal. */
+  sede: string | null
   origen_id: number
 }
 
@@ -903,6 +909,8 @@ export type AccionBitacora = {
   descripcion: string
   afectado: string | null
   datos: Record<string, unknown> | null
+  /** Nombre de la sede de la sesión; null si es anterior a las sedes. */
+  sede: string | null
 }
 
 export type BitacoraResumen = {

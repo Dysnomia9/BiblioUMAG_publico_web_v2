@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Staff;
 use App\Support\Bitacora;
 use App\Support\Credenciales;
+use App\Support\Sedes;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -47,13 +49,43 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'staff' => $staff->perfil(),
+            'staff' => $staff->perfil() + ['sede' => null],
         ]);
     }
 
     public function me(Request $request)
     {
-        return response()->json($request->user()->perfil());
+        return response()->json($request->user()->perfil() + ['sede' => Sedes::actual()]);
+    }
+
+    /**
+     * El lugar donde trabaja en esta sesión (se elige al entrar y se cambia desde la barra
+     * superior). Queda en el token: otro computador con la misma cuenta tiene la suya.
+     */
+    public function cambiarSede(Request $request)
+    {
+        $data = $request->validate([
+            'sede' => ['required', 'string', Rule::in(array_keys(Sedes::TODAS))],
+        ], [
+            'sede.required' => 'Elige el lugar donde estás trabajando.',
+            'sede.in' => 'Ese lugar no existe.',
+        ]);
+
+        $token = $request->user()->currentAccessToken();
+        $anterior = Sedes::actual();
+        if ($token instanceof PersonalAccessToken) {
+            $token->forceFill(['sede' => $data['sede']])->save();
+        }
+
+        if ($anterior !== $data['sede']) {
+            Bitacora::registrar(
+                'sesion.sede',
+                $anterior ? 'Cambió su lugar de trabajo a '.Sedes::nombre($data['sede']).' (estaba en '.Sedes::nombre($anterior).')' : 'Eligió su lugar de trabajo: '.Sedes::nombre($data['sede']),
+                entidad: $request->user(),
+            );
+        }
+
+        return response()->json(['sede' => $data['sede'], 'sedes' => Sedes::opciones()]);
     }
 
     public function cambiarPassword(Request $request)

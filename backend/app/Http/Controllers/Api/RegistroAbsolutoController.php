@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Support\Paginacion;
+use App\Support\Sedes;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -55,7 +56,10 @@ class RegistroAbsolutoController extends Controller
             $union->unionAll($parte);
         }
 
+        $sede = $request->query('sede');
         $pagina = DB::query()->fromSub($union, 'operaciones')
+            // Solo lo registrado en esa sede (lo anterior a las sedes no tiene).
+            ->when(Sedes::valida($sede), fn ($q) => $q->where('sede', $sede))
             ->orderByDesc('fecha_hora')
             ->orderBy('tipo')
             ->orderByDesc('origen_id')
@@ -69,6 +73,7 @@ class RegistroAbsolutoController extends Controller
             'detalle' => $fila->detalle,
             'estado' => $fila->estado,
             'atendido_por' => $fila->atendido_por,
+            'sede' => Sedes::nombre($fila->sede),
             'origen_id' => (int) $fila->origen_id,
         ]);
 
@@ -106,6 +111,7 @@ class RegistroAbsolutoController extends Controller
             ->selectRaw('p.libro_titulo AS detalle')
             ->selectRaw('p.estado AS estado')
             ->selectRaw('COALESCE(s.nombre, p.prestado_por) AS atendido_por')
+            ->selectRaw('p.sede AS sede')
             ->selectRaw('p.id AS origen_id');
 
         if ($busqueda !== '') {
@@ -170,6 +176,7 @@ class RegistroAbsolutoController extends Controller
             ->selectRaw("CONCAT(COALESCE(sa.nombre, 'Sala eliminada'), ' (', ".self::ddmmaaaa('r.fecha').", ', ', ".self::tramo('r.hora_inicio', 'r.hora_fin').", ')') AS detalle")
             ->selectRaw('r.estado AS estado')
             ->selectRaw('COALESCE(s.nombre, r.prestado_por) AS atendido_por')
+            ->selectRaw('r.sede AS sede')
             ->selectRaw('r.id AS origen_id');
 
         // «Seminario 1 · serie de 5 fechas, del 23-11-2026 al 21-12-2026, 08:00–11:10 (1 cancelada)».
@@ -193,6 +200,7 @@ class RegistroAbsolutoController extends Controller
             // Activa mientras le quede alguna fecha por usar; si no, cancelada si se cancelaron todas.
             ->selectRaw("CASE WHEN {$activas} > 0 THEN 'activa' WHEN {$canceladas} = COUNT(*) THEN 'cancelada' ELSE 'finalizada' END AS estado")
             ->selectRaw('CAST(NULL AS CHAR(100)) AS atendido_por')
+            ->selectRaw('MIN(r.sede) AS sede')
             ->selectRaw('MIN(r.id) AS origen_id');
 
         // En una subconsulta, para que se una al resto del registro como cualquier otra parte.
@@ -214,6 +222,7 @@ class RegistroAbsolutoController extends Controller
             ->selectRaw("COALESCE(l.titulo, 'Libro eliminado') AS detalle")
             ->selectRaw('rl.estado AS estado')
             ->selectRaw('s.nombre AS atendido_por')
+            ->selectRaw('rl.sede AS sede')
             ->selectRaw('rl.id AS origen_id');
 
         if ($busqueda !== '') {
@@ -238,6 +247,7 @@ class RegistroAbsolutoController extends Controller
             // Sin estado real: la salida se estampa junto con la entrada (ver EntradaController::store).
             ->selectRaw('CAST(NULL AS CHAR(20)) AS estado')
             ->selectRaw('s.nombre AS atendido_por')
+            ->selectRaw('e.sede AS sede')
             ->selectRaw('e.id AS origen_id');
 
         if ($busqueda !== '') {
