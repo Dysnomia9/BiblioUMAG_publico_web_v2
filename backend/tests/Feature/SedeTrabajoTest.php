@@ -72,6 +72,7 @@ class SedeTrabajoTest extends TestCase
         $this->getJson("/api/reportes/resumen?tab=ingresos&periodo=dia&fecha={$hoy}&sede=hcm", $sesion)->assertOk()->assertJsonPath('total', 1);
         $this->getJson("/api/reportes/resumen?tab=ingresos&periodo=dia&fecha={$hoy}&sede=cadi", $sesion)->assertOk()->assertJsonPath('total', 0);
         $this->getJson("/api/reportes/resumen?tab=ingresos&periodo=dia&fecha={$hoy}", $sesion)->assertOk()->assertJsonPath('total', 2);
+        $this->getJson("/api/reportes/resumen?tab=ingresos&periodo=dia&fecha={$hoy}&sede=sin_sede", $sesion)->assertOk()->assertJsonPath('total', 1);
 
         $this->getJson('/api/registro-absoluto?tipo[]=entrada&sede=hcm', $sesion)->assertOk()
             ->assertJsonPath('total', 1)

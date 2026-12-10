@@ -74,10 +74,8 @@ class ReporteController extends Controller
             };
             // leftJoin: un externo (sin usuario) cuenta igual, como «Sin dato».
             $query = DB::table($tabla);
-            // El lugar donde se registró (lo anterior a las sedes no tiene: solo sale en «Todas»).
-            if (Sedes::valida($sede = $request->query('sede'))) {
-                $query->where("{$tabla}.sede", $sede);
-            }
+            // El lugar donde se registró (lo anterior a las sedes no tiene: sale en «Todas» y en «Sin sede»).
+            Sedes::filtrar($query, "{$tabla}.sede", $request->query('sede'));
             if ($tab === 'logias') {
                 // Una fila por integrante, no solo por quien hizo la reserva: el que va de invitado
                 // también cuenta en Quiénes, carrera, sexo y año de ingreso. Lo que cuenta reservas
@@ -449,7 +447,7 @@ class ReporteController extends Controller
     {
         $query = DB::table('usos_horizon')->where('servicio', $servicio)->whereBetween('fecha', [$desde->toDateString(), $hasta->toDateString()]);
 
-        // Horizon no sabe de sedes: con una sede elegida no cuenta ninguno.
+        // Horizon no sabe de sedes (es histórico): cuenta en «Todas» y en «Sin sede», no con una sede elegida.
         if (Sedes::valida($request->query('sede'))) {
             $query->whereRaw('false');
         }
@@ -497,9 +495,7 @@ class ReporteController extends Controller
             ->leftJoin('tipos_material as tm', 'tm.id', '=', 'lib.tipo_material_id')
             ->whereBetween('usr.fecha_hora', [$desde, $hasta]);
 
-        if (Sedes::valida($sede = $request->query('sede'))) {
-            $query->where('usr.sede', $sede);
-        }
+        Sedes::filtrar($query, 'usr.sede', $request->query('sede'));
 
         if ($tipoMaterial = $request->query('tipo_material')) {
             $query->where('tm.id', (int) $tipoMaterial);

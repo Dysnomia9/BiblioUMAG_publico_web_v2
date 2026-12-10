@@ -8,6 +8,9 @@ export const SEDES = [
   { clave: 'cadi', nombre: 'CADI' },
 ] as const
 
+/** Valor del filtro de reportes para lo registrado sin sede (lo anterior a las sedes). */
+export const SIN_SEDE = 'sin_sede'
+
 export type ClaveSede = (typeof SEDES)[number]['clave']
 
 /** «Campus Central» para 'campus_central'; null sin sede (registros anteriores o del portal). */

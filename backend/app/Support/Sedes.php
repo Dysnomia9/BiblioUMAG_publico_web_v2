@@ -14,6 +14,9 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 final class Sedes
 {
+    /** Valor del filtro para lo registrado sin sede (lo anterior a las sedes, el portal). */
+    public const SIN_SEDE = 'sin_sede';
+
     public const TODAS = [
         'campus_central' => 'Biblioteca Campus Central',
         'hcm' => 'Biblioteca HCM',
@@ -40,6 +43,19 @@ final class Sedes
     public static function valida(mixed $sede): bool
     {
         return is_string($sede) && array_key_exists($sede, self::TODAS);
+    }
+
+    /**
+     * Aplica el filtro de sede de un reporte: una sede válida filtra por ella, SIN_SEDE deja
+     * solo lo que no tiene sede, y cualquier otro valor (vacío = «Todas») no filtra.
+     */
+    public static function filtrar($query, string $columna, mixed $sede): void
+    {
+        if (self::valida($sede)) {
+            $query->where($columna, $sede);
+        } elseif ($sede === self::SIN_SEDE) {
+            $query->whereNull($columna);
+        }
     }
 
     public static function nombre(?string $sede): ?string
