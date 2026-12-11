@@ -110,7 +110,13 @@ function cancelarEleccion() {
 // Redirige al backend, que a su vez redirige a Google: GoogleAuthController
 // responde con un ?error= de vuelta acá mismo si GOOGLE_CLIENT_ID no está
 // configurado todavía, en vez de intentar contactar a Google (ver .env.example).
+// La vuelta de Google pasa por el backend y pierde el ?volver= (por ejemplo, marcar la entrada
+// desde el QR): se guarda en la pestaña y se recupera al aplicar la sesión.
+const CLAVE_VOLVER = 'login.volver'
+
 function continuarConGoogle() {
+  if (typeof route.query.volver === 'string') sessionStorage.setItem(CLAVE_VOLVER, route.query.volver)
+  else sessionStorage.removeItem(CLAVE_VOLVER)
   const base = (api.defaults.baseURL ?? '').replace(/\/$/, '')
   window.location.href = `${base}/auth/google/redirect`
 }
@@ -153,7 +159,9 @@ async function ingresarConLdap() {
  * entrada desde el QR), si es de esa misma sesión; si no, al inicio de cada una.
  */
 function aplicarSesion({ tipo, token }: Sesion) {
-  const volver = typeof route.query.volver === 'string' && /^\/(?!\/)/.test(route.query.volver) ? route.query.volver : ''
+  const pedido = typeof route.query.volver === 'string' ? route.query.volver : sessionStorage.getItem(CLAVE_VOLVER)
+  sessionStorage.removeItem(CLAVE_VOLVER)
+  const volver = typeof pedido === 'string' && /^\/(?!\/)/.test(pedido) ? pedido : ''
   const esDelPortal = volver.startsWith('/portal')
   if (tipo === 'staff') {
     auth.establecerToken(token)

@@ -17,11 +17,26 @@ const error = ref(false)
 const canvas = ref<HTMLCanvasElement | null>(null)
 const confirmRegenerarOpen = ref(false)
 
+/**
+ * El QR lleva un enlace al portal y no solo el código: escaneado con la cámara normal del
+ * teléfono abre «Marcar entrada» (pasando por el login si no hay sesión) y la registra sola.
+ * El escáner del portal también lo entiende.
+ */
+function enlaceDelQr(valor: string) {
+  return `${URL_PUBLICA}/portal/entrada?qr=${encodeURIComponent(valor)}`
+}
+
+// La dirección con que se abre el sistema desde fuera; sin VITE_URL_PUBLICA, la de esta pantalla.
+const URL_PUBLICA = (import.meta.env.VITE_URL_PUBLICA || window.location.origin).replace(/\/+$/, '')
+
+// Un QR hacia localhost solo abre en este mismo computador: desde el celular no llega a nada.
+const apuntaALocal = /^https?:\/\/(localhost|127\.|\[::1\])/i.test(URL_PUBLICA)
+
 async function pintarQr() {
   if (!codigo.value) return
   await nextTick()
   if (!canvas.value) return
-  await QRCode.toCanvas(canvas.value, codigo.value.codigo, { width: 260, margin: 1 })
+  await QRCode.toCanvas(canvas.value, enlaceDelQr(codigo.value.codigo), { width: 260, margin: 1 })
 }
 
 async function cargar() {
@@ -80,7 +95,7 @@ onMounted(cargar)
       >
         <div class="px-6 py-5">
           <h1 class="text-2xl font-serif font-bold tracking-tight text-white">Código QR de Acceso</h1>
-          <p class="text-sm text-white/60 mt-1">Un único código compartido para que los usuarios marquen su entrada</p>
+          <p class="text-sm text-white/60 mt-1">Un único código compartido para que los usuarios marquen su entrada: basta con escanearlo con la cámara del celular</p>
         </div>
       </div>
 
@@ -101,6 +116,11 @@ onMounted(cargar)
           <p class="mt-4 text-xs font-mono tracking-wider text-gray-500 break-all">{{ codigo.codigo }}</p>
           <p class="mt-1 text-xs text-gray-400">
             Generado {{ new Date(codigo.updated_at).toLocaleString('es-CL') }}
+          </p>
+          <p class="mt-2 text-xs text-gray-500 break-all">Lleva a {{ URL_PUBLICA }}/portal/entrada</p>
+          <p v-if="apuntaALocal" class="mt-4 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-left">
+            Este QR apunta a <strong>{{ URL_PUBLICA }}</strong>, que no se abre desde un celular. Descárgalo desde la
+            dirección real del sistema, o define <code>VITE_URL_PUBLICA</code>, antes de imprimirlo.
           </p>
 
           <div class="mt-6 flex flex-wrap items-center justify-center gap-3">

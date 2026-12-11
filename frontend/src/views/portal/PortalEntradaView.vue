@@ -29,7 +29,26 @@ const enviando = ref(false)
 const horario = ref<HorarioBiblioteca | null>(null)
 const rutInput = ref<HTMLInputElement | null>(null)
 
+/**
+ * El QR impreso trae un enlace (…/portal/entrada?qr=CODIGO); los de antes, solo el código.
+ * Se aceptan los dos, venga del escáner del portal o de la cámara del teléfono.
+ */
+function codigoDelQr(valor: string) {
+  try {
+    return new URL(valor).searchParams.get('qr') ?? valor
+  } catch {
+    return valor
+  }
+}
+
 onMounted(async () => {
+  // Llegó escaneando el QR con la cámara del teléfono (si no tenía sesión, pasó antes por
+  // el login): se registra la entrada de inmediato. Se limpia la URL para no repetirla al recargar.
+  if (typeof route.query.qr === 'string' && route.query.qr) {
+    const codigoQr = route.query.qr
+    router.replace({ query: {} })
+    registrar('qr', codigoQr)
+  }
   // Los botones "Escanear QR" y "Usar mi RUT" del inicio llegan acá con ?metodo=.
   if (route.query.metodo === 'qr') iniciarEscaneo()
   if (route.query.metodo === 'rut') {
@@ -134,7 +153,7 @@ function escanearFrame() {
       const resultado = jsQR(imageData.data, imageData.width, imageData.height)
       if (resultado?.data) {
         detenerCamara()
-        registrar('qr', resultado.data)
+        registrar('qr', codigoDelQr(resultado.data))
         return
       }
     }

@@ -99,6 +99,9 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    environment:
+      # Dirección que va en el QR de entrada; vacía, la de la pantalla (ver frontend/.env.example).
+      VITE_URL_PUBLICA: ${URL_PUBLICA_QR:-}
     volumes:
       - ./frontend:/app
       - /app/node_modules
